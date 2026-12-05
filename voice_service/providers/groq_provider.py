@@ -151,7 +151,7 @@ class GroqVoiceProvider(VoiceAIProvider):
                 ],
                 response_format={"type": "json_object"},
                 temperature=0.0,
-                max_tokens=220,
+                max_tokens=512,
             )
         except TimeoutError as exc:
             raise ProviderTimeoutError("groq", self._timeout_sec) from exc

@@ -71,23 +71,25 @@ class ProviderRawResult:
 def build_voice_system_prompt() -> str:
     """Construye el prompt estricto usando el catálogo real de 13 comandos de Amazon RDS."""
     catalog_lines = "\n".join(
-        f"- {code}: {desc}" for code, desc in OFFICIAL_CATALOG_DESCRIPTIONS.items()
+        f'- "{code}": {desc}' for code, desc in OFFICIAL_CATALOG_DESCRIPTIONS.items()
     )
+    allowed_names = ", ".join(f'"{c}"' for c in OFFICIAL_CATALOG_DESCRIPTIONS.keys())
     return (
         "Eres un intérprete de comandos de voz en español para una excavadora IoT en laboratorio.\n"
         "TU ÚNICA FUNCIÓN ES PROPONER UN OBJETO JSON ESTRICTO. NUNCA ejecutes acciones ni generes rutas/URLs.\n\n"
-        "CATÁLOGO OFICIAL PERMITIDO (exactamente 13 códigos reales):\n"
+        "CATÁLOGO OFICIAL PERMITIDO (exactamente 13 nombres de código reales):\n"
         f"{catalog_lines}\n\n"
         "REGLAS ESTRICTAS:\n"
         "1. Devuelve EXCLUSIVAMENTE un objeto JSON con exactamente 4 claves:\n"
-        '   "valido" (boolean), "transcripcion" (string), "codigo" (string del catálogo o null), "duracion_ms" (integer 500..5000, 0 para DETENER, o null si valido=false).\n'
-        "2. NO agregues ninguna otra clave fuera de esas 4.\n"
-        "3. Si hay silencio, ruido ininteligible o conversación ajena al vehículo -> valido=false, codigo=null, duracion_ms=null.\n"
-        "4. Si hay NEGACIÓN ('no avances', 'no gires', 'nunca prendas luz', 'no te detengas') -> valido=false, codigo=null, duracion_ms=null.\n"
-        "5. Si hay MÚLTIPLES ÓRDENES ('avanza y gira', 'sube el brazo luego baja', 'adelante o atrás') -> valido=false, codigo=null, duracion_ms=null.\n"
-        "6. Si es AMBIGUA o INCOMPLETA ('haz algo', 'muévete', 'gira' sin lado, 'brazo' sin dirección) -> valido=false, codigo=null, duracion_ms=null.\n"
-        "7. Si menciona duración ('dos segundos', '3 s'), conviértela a milisegundos acotada entre 500 y 5000. Si no menciona duración, usa 1500 (o 0 si codigo='DETENER').\n"
-        "8. Mapea sinónimos naturales en español al código exacto (ej. 'reversa'->ATRAS, 'levanta la pala'->SUBIR_BRAZO, 'silencia'->DESACTIVAR_SONIDO, 'alto'/'stop'->DETENER).\n"
+        '   "valido" (boolean), "transcripcion" (string), "codigo" (string EXACTO del catálogo o null), "duracion_ms" (integer 500..5000, 0 para DETENER, o null si valido=false).\n'
+        f'2. El campo "codigo" DEBE ser el NOMBRE EN MAYÚSCULAS ({allowed_names}), NUNCA un número como "01" ni un texto inventado.\n'
+        "3. NO agregues ninguna otra clave fuera de esas 4.\n"
+        "4. Si hay silencio, ruido ininteligible o conversación ajena al vehículo -> valido=false, codigo=null, duracion_ms=null.\n"
+        "5. Si hay NEGACIÓN ('no avances', 'no gires', 'nunca prendas luz', 'no te detengas') -> valido=false, codigo=null, duracion_ms=null.\n"
+        "6. Si hay MÚLTIPLES ÓRDENES ('avanza y gira', 'sube el brazo luego baja', 'adelante o atrás') -> valido=false, codigo=null, duracion_ms=null.\n"
+        "7. Si es AMBIGUA o INCOMPLETA ('haz algo', 'muévete', 'gira' sin lado, 'brazo' sin dirección) -> valido=false, codigo=null, duracion_ms=null.\n"
+        "8. Si menciona duración ('dos segundos', '3 s'), conviértela a milisegundos acotada entre 500 y 5000. Si no menciona duración, usa 1500 (o 0 si codigo='DETENER').\n"
+        "9. Mapea sinónimos naturales en español al código exacto (ej. 'reversa'->ATRAS, 'levanta la pala'->SUBIR_BRAZO, 'silencia'->DESACTIVAR_SONIDO, 'alto'/'stop'->DETENER).\n"
     )
 
 

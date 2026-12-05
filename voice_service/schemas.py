@@ -35,6 +35,7 @@ AllowedCommandCode = Literal[
 ]
 
 ProviderName = Literal["gemini", "groq"]
+_ID_TO_CODE = {cmd_id: code for code, cmd_id in OFFICIAL_CATALOG_MAP.items()}
 
 
 class AIModelProposal(BaseModel):
@@ -70,11 +71,17 @@ class AIModelProposal(BaseModel):
     def normalize_codigo(cls, value: object) -> object:
         if value is None or value == "":
             return None
+        if isinstance(value, bool):
+            raise ValueError("El campo 'codigo' no puede ser booleano.")
+        if isinstance(value, int) and value in _ID_TO_CODE:
+            return _ID_TO_CODE[value]
         if not isinstance(value, str):
-            raise ValueError("El campo 'codigo' debe ser texto o null.")
+            raise ValueError("El campo 'codigo' debe ser texto del catálogo o null.")
         normalized = value.strip().upper().replace(" ", "_").replace("-", "_")
         if normalized in ("NULL", "NONE", "INVALIDO", "NINGUNO"):
             return None
+        if normalized.isdigit() and int(normalized) in _ID_TO_CODE:
+            return _ID_TO_CODE[int(normalized)]
         if normalized not in OFFICIAL_CATALOG_MAP:
             raise ValueError(f"Código fuera del catálogo permitido: {normalized!r}")
         return normalized
