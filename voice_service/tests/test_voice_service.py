@@ -355,6 +355,17 @@ def _build_test_client(
 
 def test_health_does_not_leak_secrets() -> None:
     client = _build_test_client()
+    preflight = client.options(
+        "/health",
+        headers={
+            "Origin": "https://brendah18.github.io",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Private-Network": "true",
+        },
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers.get("access-control-allow-private-network") == "true"
+
     resp = client.get(
         "/health",
         headers={

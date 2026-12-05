@@ -11,6 +11,7 @@ Restricciones cumplidas estrictamente:
 from __future__ import annotations
 
 import asyncio
+import inspect
 import time
 import uuid
 from typing import Dict, Optional
@@ -70,13 +71,16 @@ def create_voice_app(
         version="5.3.0",
     )
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=cfg.cors_origins,
-        allow_credentials=False,
-        allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "Accept"],
-    )
+    cors_kwargs = {
+        "allow_origins": cfg.cors_origins,
+        "allow_credentials": False,
+        "allow_methods": ["GET", "POST", "OPTIONS"],
+        "allow_headers": ["Authorization", "Content-Type", "Accept"],
+    }
+    if "allow_private_network" in inspect.signature(CORSMiddleware.__init__).parameters:
+        cors_kwargs["allow_private_network"] = True
+
+    app.add_middleware(CORSMiddleware, **cors_kwargs)
 
     @app.middleware("http")
     async def allow_private_network_cors(request: Request, call_next):
