@@ -1,0 +1,46 @@
+# ==============================================================================
+# Ejemplo de Proxy Inverso HTTPS con Nginx en AWS EC2 para Práctica 5.3
+# Expone únicamente el servicio auxiliar FastAPI (/voice/interpret y /health)
+# sin modificar el servidor principal de las 21 APIs (puerto 8000).
+# ==============================================================================
+server {
+    listen 8443 ssl http2;
+    server_name tu-dominio-o-ip-ec2;
+
+    ssl_certificate     /etc/letsencrypt/live/tu-dominio/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/tu-dominio/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+
+    # Límite estricto de carga HTTP (2 MB audio + overhead FormData)
+    client_max_body_size 3M;
+
+    # Cabeceras de seguridad
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    location = /health {
+        proxy_pass http://127.0.0.1:8001/health;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /voice/interpret {
+        proxy_pass http://127.0.0.1:8001/voice/interpret;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 25s;
+        proxy_send_timeout 15s;
+    }
+
+    # Documentación Swagger del servicio auxiliar (opcional deshabilitar en producción)
+    location ~ ^/(docs|openapi\.json)$ {
+        proxy_pass http://127.0.0.1:8001;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}

@@ -1,0 +1,35 @@
+# Secretos y configuración local (NUNCA subir a Git)
+.env
+*.env
+!.env.example
+voice_service/.env
+voice_service/*.env
+!voice_service/.env.example
+
+# Entornos virtuales y caché Python
+.venv/
+venv/
+voice_service/.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.coverage
+
+# Certificados privados, audios temporales y logs
+*.pem
+*.key
+*.crt
+*.webm
+*.ogg
+*.mp4
+*.mp3
+*.wav
+*.m4a
+*.log
+
+# Sistema operativo / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

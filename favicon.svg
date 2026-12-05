@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f472b6"/>
+      <stop offset="52%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#bg)"/>
+  <!-- Cápsula del micrófono -->
+  <rect x="24" y="12" width="16" height="24" rx="8" fill="#ffffff" stroke="#581c87" stroke-width="2.4"/>
+  <!-- Rejilla -->
+  <line x1="28" y1="20" x2="36" y2="20" stroke="#ec4899" stroke-width="2" stroke-linecap="round"/>
+  <line x1="28" y1="25" x2="36" y2="25" stroke="#a855f7" stroke-width="2" stroke-linecap="round"/>
+  <!-- Arco y base -->
+  <path d="M18 30 A14 14 0 0 0 46 30" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <line x1="32" y1="44" x2="32" y2="52" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <line x1="23" y1="52" x2="41" y2="52" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <!-- Destellos IA -->
+  <path d="M12 15 l2 4 4 2 -4 2 -2 4 -2-4 -4-2 4-2z" fill="#fef08a"/>
+  <path d="M52 14 l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5-3 -3-1.5 3-1.5z" fill="#ffffff"/>
+</svg>

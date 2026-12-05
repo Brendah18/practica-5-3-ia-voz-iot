@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pruebas Unitarias JS · Práctica 5.3 (IA Voz IoT)</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+</head>
+<body class="bg-light p-4">
+  <div class="container" style="max-width: 860px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="h4 fw-bold mb-0">Suite de Pruebas Unitarias Frontend — Práctica 5.3</h1>
+        <p class="small text-muted mb-0">Contrato JSON estricto, catálogo 01–13, guardrails y máquina de estados segura</p>
+      </div>
+      <span id="summary-badge" class="badge bg-secondary fs-6">Ejecutando...</span>
+    </div>
+    <ul id="results-list" class="list-group shadow-sm"></ul>
+  </div>
+
+  <script type="module">
+    import { runVoiceContractTests } from "./voice-contract.test.js";
+    import { runCommandControllerTests } from "./command-controller.test.js";
+
+    const all = [
+      ...(await runVoiceContractTests()),
+      ...(await runCommandControllerTests()),
+    ];
+
+    const list = document.getElementById("results-list");
+    const badge = document.getElementById("summary-badge");
+    let passed = 0;
+
+    for (const item of all) {
+      if (item.pass) passed += 1;
+      const li = document.createElement("li");
+      li.className = `list-group-item d-flex justify-content-between align-items-start ${item.pass ? "list-group-item-success" : "list-group-item-danger"}`;
+      const left = document.createElement("div");
+      const title = document.createElement("div");
+      title.className = "fw-semibold";
+      title.textContent = item.name;
+      left.appendChild(title);
+      if (item.error) {
+        const errDiv = document.createElement("div");
+        errDiv.className = "small text-danger mt-1";
+        errDiv.textContent = item.error;
+        left.appendChild(errDiv);
+      }
+      const status = document.createElement("span");
+      status.className = `badge ${item.pass ? "bg-success" : "bg-danger"}`;
+      status.textContent = item.pass ? "PASS" : "FAIL";
+      li.append(left, status);
+      list.appendChild(li);
+    }
+
+    const total = all.length;
+    badge.textContent = `${passed}/${total} PASS`;
+    badge.className = `badge fs-6 ${passed === total ? "bg-success" : "bg-danger"}`;
+    window.__TEST_SUMMARY__ = { passed, total, failed: total - passed };
+  </script>
+</body>
+</html>
