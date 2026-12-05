@@ -38,6 +38,9 @@ export class VoiceUI {
     this.waveformCanvas = this.$("audio-waveform");
     this.btnRecordToggle = this.$("btn-record-toggle");
     this.btnRecordCancel = this.$("btn-record-cancel");
+    this.btnUploadAudio = this.$("btn-upload-audio");
+    this.inputAudioFile = this.$("input-audio-file");
+    this.micSelect = this.$("select-mic-device");
     this.recordTimer = this.$("record-timer");
     this.recordProgress = this.$("record-progress");
     this.recordRms = this.$("record-rms");
@@ -171,6 +174,31 @@ export class VoiceUI {
       this.sessionBanner.textContent = "Sin sesión autenticada (puedes probar Simulación Local o iniciar sesión).";
       this.sessionBanner.className = "small fw-semibold text-muted";
       if (this.btnLogout) this.btnLogout.disabled = true;
+    }
+  }
+
+  updateMicDeviceList(devices = []) {
+    if (!this.micSelect) return;
+    const prev = this.micSelect.value;
+    this.micSelect.textContent = "";
+
+    const autoOpt = document.createElement("option");
+    autoOpt.value = "";
+    autoOpt.textContent = devices.length > 0
+      ? `Automático (${devices.length} micrófono${devices.length === 1 ? "" : "s"} detectado${devices.length === 1 ? "" : "s"})`
+      : "Automático (sin micrófonos detectados aún)";
+    this.micSelect.appendChild(autoOpt);
+
+    for (const dev of devices) {
+      if (!dev.deviceId) continue;
+      const opt = document.createElement("option");
+      opt.value = dev.deviceId;
+      opt.textContent = dev.label;
+      this.micSelect.appendChild(opt);
+    }
+
+    if (prev && devices.some((d) => d.deviceId === prev)) {
+      this.micSelect.value = prev;
     }
   }
 

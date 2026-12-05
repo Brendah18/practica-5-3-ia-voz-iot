@@ -134,16 +134,30 @@
               </div>
             </div>
 
-            <div class="row g-2">
-              <div class="col-12 col-sm-8">
+            <div class="row g-2 align-items-center">
+              <div class="col-12 col-sm-6">
                 <button id="btn-record-toggle" type="button" class="btn btn-voice-primary w-100" aria-pressed="false">
                   <i class="bi bi-mic-fill me-1"></i> Grabar comando de voz (M)
                 </button>
               </div>
-              <div class="col-12 col-sm-4">
+              <div class="col-6 col-sm-3">
                 <button id="btn-record-cancel" type="button" class="btn btn-outline-secondary w-100 fw-bold" style="min-height: 48px; border-radius: 14px;" disabled>
-                  <i class="bi bi-x-circle me-1"></i> Cancelar clip
+                  <i class="bi bi-x-circle me-1"></i> Cancelar
                 </button>
+              </div>
+              <div class="col-6 col-sm-3">
+                <button id="btn-upload-audio" type="button" class="btn btn-outline-primary w-100 fw-bold" style="min-height: 48px; border-radius: 14px;" title="Subir clip de audio corto (<= 2 MB) si tu PC no tiene micrófono">
+                  <i class="bi bi-upload me-1"></i> Subir audio
+                </button>
+                <input id="input-audio-file" type="file" accept="audio/*,.webm,.ogg,.mp3,.wav,.m4a,.mp4" hidden />
+              </div>
+              <div class="col-12 d-flex align-items-center gap-2">
+                <label for="select-mic-device" class="small fw-bold text-muted mb-0 text-nowrap">
+                  <i class="bi bi-headset"></i> Micrófono:
+                </label>
+                <select id="select-mic-device" class="form-select form-select-sm rounded-pill" aria-label="Seleccionar dispositivo de micrófono">
+                  <option value="">Automático (predeterminado del sistema)</option>
+                </select>
               </div>
             </div>
 
@@ -386,6 +400,6 @@
     </div>
   </footer>
 
-  <script type="module" src="./js/main.js?v=5.3.1"></script>
+  <script type="module" src="./js/main.js?v=5.3.2"></script>
 </body>
 </html>

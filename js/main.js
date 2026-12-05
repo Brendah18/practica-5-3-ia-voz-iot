@@ -10,13 +10,13 @@ import {
   VOICE_LIMITS,
   loadRuntimeConfig,
   saveRuntimeConfig,
-} from "./config.js?v=5.3.1";
-import { AudioManager } from "./audio-manager.js?v=5.3.1";
-import { VoiceAIClient, interpretPhraseLocally } from "./ai-client.js?v=5.3.1";
-import { VoiceCommandController } from "./command-controller.js?v=5.3.1";
-import { IoTApiClient } from "./api-client.js?v=5.3.1";
-import { IoTWebSocketClient } from "./ws-client.js?v=5.3.1";
-import { VoiceUI } from "./ui.js?v=5.3.1";
+} from "./config.js?v=5.3.2";
+import { AudioManager } from "./audio-manager.js?v=5.3.2";
+import { VoiceAIClient, interpretPhraseLocally } from "./ai-client.js?v=5.3.2";
+import { VoiceCommandController } from "./command-controller.js?v=5.3.2";
+import { IoTApiClient } from "./api-client.js?v=5.3.2";
+import { IoTWebSocketClient } from "./ws-client.js?v=5.3.2";
+import { VoiceUI } from "./ui.js?v=5.3.2";
 
 function bootstrap() {
   const ui = new VoiceUI();
@@ -114,6 +114,61 @@ function bootstrap() {
     }
   }
 
+  async function refreshMicDevices() {
+    const inputs = await audioManager.listAudioInputs();
+    ui.updateMicDeviceList(inputs);
+  }
+
+  async function submitAudioToAI({ blob, filename, mimeType, durationMs }) {
+    const provider = ui.providerSelect?.value || "gemini";
+    const token = getEffectiveBearerToken();
+    const kb = (blob.size / 1024).toFixed(1);
+
+    ui.appendConsole(
+      `Audio listo (${durationMs ? `${(durationMs / 1000).toFixed(1)} s · ` : ""}${kb} KB · ${mimeType || "audio"}). Enviando a POST /voice/interpret...`,
+      "info"
+    );
+    ui.updateRecordingState({
+      recording: false,
+      mimeType: mimeType || "audio",
+      statusText: `Analizando con ${provider.toUpperCase()}...`,
+    });
+
+    if (!token) {
+      throw new Error(
+        "Se requiere token Bearer para POST /voice/interpret. Inicia sesión arriba (o configura tu token auxiliar)."
+      );
+    }
+
+    const proposal = await aiClient.interpretAudio({
+      audioBlob: blob,
+      filename,
+      durationMs,
+      provider,
+      authToken: token,
+      catalog: apiClient.catalog,
+    });
+
+    lastProposalRendered = proposal;
+    if (proposal.valido) {
+      const registered = controller.propose(proposal);
+      ui.renderProposal(registered, VOICE_LIMITS.PROPOSAL_TTL_MS);
+      ui.appendConsole(
+        `[IA ${proposal.proveedor.toUpperCase()}] Propuesta válida: ${proposal.codigo} (${proposal.duracion_ms} ms) — Confirma para ejecutar.`,
+        "success",
+        proposal.roundtrip_ms
+      );
+    } else {
+      controller.propose(proposal);
+      ui.renderProposal(proposal, 0);
+      ui.appendConsole(
+        `[IA ${proposal.proveedor.toUpperCase()}] Rechazada: ${proposal.motivo}`,
+        "warn",
+        proposal.roundtrip_ms
+      );
+    }
+  }
+
   async function handleRecordToggle() {
     if (audioManager.isRecording) {
       await audioManager.stopRecording();
@@ -121,13 +176,14 @@ function bootstrap() {
     }
 
     const provider = ui.providerSelect?.value || "gemini";
-    const token = getEffectiveBearerToken();
+    const selectedDeviceId = ui.micSelect?.value || "";
 
     ui.appendConsole(`Iniciando captura explícita de voz (máx. 8 s / 2 MB · proveedor ${provider})...`, "info");
     ui.updateRecordingProgress({ elapsedMs: 0, maxDurationMs: VOICE_LIMITS.MAX_RECORDING_MS, rms: 0 });
 
     try {
-      activeRecordingPromise = audioManager.startRecording();
+      activeRecordingPromise = audioManager.startRecording({ deviceId: selectedDeviceId });
+      refreshMicDevices();
       const clip = await activeRecordingPromise;
       activeRecordingPromise = null;
 
@@ -136,50 +192,12 @@ function bootstrap() {
         return;
       }
 
-      const kb = (clip.sizeBytes / 1024).toFixed(1);
-      ui.appendConsole(
-        `Audio capturado (${(clip.durationMs / 1000).toFixed(1)} s · ${kb} KB · ${clip.mimeType}). Enviando a POST /voice/interpret...`,
-        "info"
-      );
-      ui.updateRecordingState({
-        recording: false,
-        mimeType: clip.mimeType,
-        statusText: `Analizando con ${provider.toUpperCase()}...`,
-      });
-
-      if (!token) {
-        throw new Error(
-          "Se requiere token Bearer para POST /voice/interpret. Inicia sesión arriba (o configura tu token auxiliar)."
-        );
-      }
-
-      const proposal = await aiClient.interpretAudio({
-        audioBlob: clip.blob,
+      await submitAudioToAI({
+        blob: clip.blob,
         filename: `comando.${clip.extension}`,
+        mimeType: clip.mimeType,
         durationMs: clip.durationMs,
-        provider,
-        authToken: token,
-        catalog: apiClient.catalog,
       });
-
-      lastProposalRendered = proposal;
-      if (proposal.valido) {
-        const registered = controller.propose(proposal);
-        ui.renderProposal(registered, VOICE_LIMITS.PROPOSAL_TTL_MS);
-        ui.appendConsole(
-          `[IA ${proposal.proveedor.toUpperCase()}] Propuesta válida: ${proposal.codigo} (${proposal.duracion_ms} ms) — Confirma para ejecutar.`,
-          "success",
-          proposal.roundtrip_ms
-        );
-      } else {
-        controller.propose(proposal);
-        ui.renderProposal(proposal, 0);
-        ui.appendConsole(
-          `[IA ${proposal.proveedor.toUpperCase()}] Rechazada: ${proposal.motivo}`,
-          "warn",
-          proposal.roundtrip_ms
-        );
-      }
     } catch (err) {
       activeRecordingPromise = null;
       const statusTag = err?.status ? ` (HTTP ${err.status})` : "";
@@ -194,6 +212,32 @@ function bootstrap() {
       }
     } finally {
       ui.updateRecordingState({ recording: false });
+    }
+  }
+
+  async function handleAudioFileUpload(file) {
+    if (!file) return;
+    if (file.size > VOICE_LIMITS.MAX_AUDIO_BYTES) {
+      ui.appendConsole("Archivo rechazado: supera el límite máximo de 2 MB.", "error");
+      return;
+    }
+    try {
+      await submitAudioToAI({
+        blob: file,
+        filename: file.name || "clip.webm",
+        mimeType: file.type || "audio/webm",
+        durationMs: null,
+      });
+    } catch (err) {
+      const statusTag = err?.status ? ` (HTTP ${err.status})` : "";
+      ui.appendConsole(
+        `Error analizando clip${statusTag}: ${err?.message || "Fallo inesperado"}`,
+        "error",
+        err?.latencyMs ?? null
+      );
+    } finally {
+      ui.updateRecordingState({ recording: false });
+      if (ui.inputAudioFile) ui.inputAudioFile.value = "";
     }
   }
 
@@ -231,6 +275,12 @@ function bootstrap() {
     audioManager.cancelRecording();
     ui.updateRecordingProgress({ elapsedMs: 0, maxDurationMs: VOICE_LIMITS.MAX_RECORDING_MS, rms: 0 });
   });
+  ui.btnUploadAudio?.addEventListener("click", () => ui.inputAudioFile?.click());
+  ui.inputAudioFile?.addEventListener("change", (ev) => {
+    const file = ev.target?.files?.[0];
+    if (file) handleAudioFileUpload(file);
+  });
+  navigator.mediaDevices?.addEventListener?.("devicechange", () => refreshMicDevices());
   ui.providerSelect?.addEventListener("change", () => {
     ui.updateAiIndicator(lastAiHealth, ui.providerSelect.value);
     ui.appendConsole(`Proveedor IA seleccionado: ${ui.providerSelect.value.toUpperCase()}.`, "info");
@@ -426,7 +476,8 @@ function bootstrap() {
     "info"
   );
 
-  // Conexión WSS de escucha y sondeo periódico de salud
+  // Conexión WSS de escucha, lista de micrófonos y sondeo periódico de salud
+  refreshMicDevices();
   wsClient.connect();
   refreshAllHealth();
   window.setInterval(() => {

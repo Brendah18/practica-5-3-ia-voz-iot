@@ -104,7 +104,28 @@ export class AudioManager {
     };
   }
 
-  async startRecording() {
+  async listAudioInputs() {
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices ||
+      typeof navigator.mediaDevices.enumerateDevices !== "function"
+    ) {
+      return [];
+    }
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      return devices
+        .filter((d) => d.kind === "audioinput")
+        .map((d, idx) => ({
+          deviceId: d.deviceId,
+          label: d.label || `Micrófono ${idx + 1}`,
+        }));
+    } catch {
+      return [];
+    }
+  }
+
+  async startRecording({ deviceId = "" } = {}) {
     if (this._isRecording) {
       throw new Error("Ya hay una grabación de voz en curso.");
     }
@@ -117,27 +138,62 @@ export class AudioManager {
       throw new Error("Este navegador no soporta getUserMedia o MediaRecorder.");
     }
 
-    let stream;
+    const preferredAudio = {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+      ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+    };
+
+    let stream = null;
+    let lastErr = null;
+
+    // Intento 1: restricciones suaves (sin channelCount fijo que falla en drivers Realtek/Windows)
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-          channelCount: 1,
-        },
-        video: false,
-      });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: preferredAudio, video: false });
     } catch (err) {
+      lastErr = err;
+      const name = err?.name || "";
+      // Intento 2 (fallback universal): audio: true sin restricciones de procesamiento ni deviceId estricto
+      if (
+        name === "OverconstrainedError" ||
+        name === "NotFoundError" ||
+        name === "DevicesNotFoundError" ||
+        name === "AbortError"
+      ) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: deviceId ? { deviceId: { ideal: deviceId } } : true,
+            video: false,
+          });
+          lastErr = null;
+        } catch (fallbackErr) {
+          lastErr = fallbackErr;
+        }
+      }
+    }
+
+    if (!stream) {
+      const err = lastErr;
       const name = err?.name || "";
       if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-        throw new Error("Permiso de micrófono denegado por el usuario o bloqueado en el navegador.");
+        throw new Error(
+          "Permiso de micrófono denegado. Actívalo en el candado de la barra de direcciones (y en Windows → Privacidad → Micrófono)."
+        );
       }
       if (name === "NotFoundError" || name === "DevicesNotFoundError") {
-        throw new Error("No se detectó ningún micrófono disponible en el dispositivo.");
+        const inputs = await this.listAudioInputs();
+        if (inputs.length === 0) {
+          throw new Error(
+            "Windows/navegador reporta 0 micrófonos activos. Conecta/habilita un micrófono en Configuración → Sonido → Entrada, abre la página en tu celular (HTTPS) o usa 'Subir audio'."
+          );
+        }
+        throw new Error(
+          "No se pudo abrir el micrófono seleccionado. Elige otro micrófono en el selector o verifica el permiso en Windows."
+        );
       }
       if (name === "NotReadableError") {
-        throw new Error("El micrófono está ocupado por otra aplicación.");
+        throw new Error("El micrófono está ocupado por otra aplicación (Zoom, Teams, etc.).");
       }
       throw new Error(`No se pudo iniciar el micrófono: ${err?.message || "error desconocido"}`);
     }
