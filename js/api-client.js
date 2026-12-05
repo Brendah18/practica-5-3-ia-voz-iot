@@ -18,11 +18,14 @@ import {
 } from "./config.js";
 
 export class IoTApiClient {
-  constructor({ apiBaseUrl, vehicleId = 1, timeoutMs = VOICE_LIMITS.REST_TIMEOUT_MS, fetchImpl = fetch } = {}) {
+  constructor({ apiBaseUrl, vehicleId = 1, timeoutMs = VOICE_LIMITS.REST_TIMEOUT_MS, fetchImpl = null } = {}) {
     this.apiBaseUrl = String(apiBaseUrl || "").replace(/\/+$/, "");
     this.vehicleId = Number(vehicleId) || 1;
     this.timeoutMs = timeoutMs;
-    this._fetch = fetchImpl;
+    // Evita TypeError: Illegal invocation en navegadores al invocar window.fetch sin contexto Window
+    this._fetch = typeof fetchImpl === "function"
+      ? (...args) => fetchImpl(...args)
+      : (...args) => globalThis.fetch(...args);
     this.token = null;
     this.session = null;
     this.catalog = [...OFFICIAL_CATALOG];
@@ -64,8 +67,10 @@ export class IoTApiClient {
 
     let resp;
     try {
-      resp = await this._fetch(`${this.apiBaseUrl}${path}`, {
+      const fetchFn = this._fetch;
+      resp = await fetchFn(`${this.apiBaseUrl}${path}`, {
         method,
+        mode: "cors",
         headers,
         body: body !== null ? JSON.stringify(body) : undefined,
         signal: controller.signal,

@@ -10,13 +10,13 @@ import {
   VOICE_LIMITS,
   loadRuntimeConfig,
   saveRuntimeConfig,
-} from "./config.js";
-import { AudioManager } from "./audio-manager.js";
-import { VoiceAIClient, interpretPhraseLocally } from "./ai-client.js";
-import { VoiceCommandController } from "./command-controller.js";
-import { IoTApiClient } from "./api-client.js";
-import { IoTWebSocketClient } from "./ws-client.js";
-import { VoiceUI } from "./ui.js";
+} from "./config.js?v=5.3.1";
+import { AudioManager } from "./audio-manager.js?v=5.3.1";
+import { VoiceAIClient, interpretPhraseLocally } from "./ai-client.js?v=5.3.1";
+import { VoiceCommandController } from "./command-controller.js?v=5.3.1";
+import { IoTApiClient } from "./api-client.js?v=5.3.1";
+import { IoTWebSocketClient } from "./ws-client.js?v=5.3.1";
+import { VoiceUI } from "./ui.js?v=5.3.1";
 
 function bootstrap() {
   const ui = new VoiceUI();

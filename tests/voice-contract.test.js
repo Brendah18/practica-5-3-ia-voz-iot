@@ -5,7 +5,8 @@
  */
 
 import { OFFICIAL_CATALOG } from "../js/config.js";
-import { interpretPhraseLocally, validateProposalContract } from "../js/ai-client.js";
+import { VoiceAIClient, interpretPhraseLocally, validateProposalContract } from "../js/ai-client.js";
+import { IoTApiClient } from "../js/api-client.js";
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg);
@@ -151,6 +152,16 @@ export async function runVoiceContractTests() {
     const res = interpretPhraseLocally("Avanza 10 segundos");
     assert(res.valido === true, "Debió aceptar ADELANTE");
     assert(res.duracion_ms === 5000, `Debió acotar a 5000 ms, obtuvo ${res.duracion_ms}`);
+  });
+
+  await test("IoTApiClient y VoiceAIClient invocan native window.fetch sin Illegal invocation", async () => {
+    const origin = window.location.origin;
+    const api = new IoTApiClient({ apiBaseUrl: origin, timeoutMs: 2500 });
+    const ai = new VoiceAIClient({ aiBaseUrl: origin, timeoutMs: 2500 });
+    const [rApi, rAi] = await Promise.all([api.checkApiHealth(), ai.checkHealth()]);
+    assert(rApi && typeof rApi.online === "boolean", "checkApiHealth no debe lanzar Illegal invocation");
+    assert(rAi && typeof rAi.online === "boolean", "checkHealth no debe lanzar Illegal invocation");
+    assert(rApi.status !== 0 || !String(rApi.detail || "").includes("Illegal"), "Error de invocación en IoTApiClient");
   });
 
   return results;

@@ -391,7 +391,8 @@ export class VoiceUI {
 
   appendConsole(message, level = "info", latencyMs = null, timestamp = new Date()) {
     const timeStr = formatClock(timestamp);
-    const latStr = Number.isFinite(Number(latencyMs)) ? ` [${Math.round(Number(latencyMs))} ms]` : "";
+    const hasLatency = latencyMs !== null && latencyMs !== undefined && Number.isFinite(Number(latencyMs));
+    const latStr = hasLatency ? ` [${Math.round(Number(latencyMs))} ms]` : "";
     const line = `[${timeStr}]${latStr} ${message}`;
 
     this._logEntries.unshift({ line, level });

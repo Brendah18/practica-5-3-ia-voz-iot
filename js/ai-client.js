@@ -319,10 +319,13 @@ export function interpretPhraseLocally(phrase, catalog = OFFICIAL_CATALOG) {
 }
 
 export class VoiceAIClient {
-  constructor({ aiBaseUrl, timeoutMs = VOICE_LIMITS.AI_TIMEOUT_MS, fetchImpl = fetch } = {}) {
+  constructor({ aiBaseUrl, timeoutMs = VOICE_LIMITS.AI_TIMEOUT_MS, fetchImpl = null } = {}) {
     this.aiBaseUrl = String(aiBaseUrl || "").replace(/\/+$/, "");
     this.timeoutMs = timeoutMs;
-    this._fetch = fetchImpl;
+    // Evita TypeError: Illegal invocation en navegadores al invocar window.fetch como método de instancia
+    this._fetch = typeof fetchImpl === "function"
+      ? (...args) => fetchImpl(...args)
+      : (...args) => globalThis.fetch(...args);
   }
 
   setBaseUrl(url) {
@@ -341,8 +344,10 @@ export class VoiceAIClient {
     const timer = setTimeout(() => controller.abort(), 5000);
     const t0 = performance.now();
     try {
-      const resp = await this._fetch(`${this.aiBaseUrl}${ENDPOINTS.AI_HEALTH}`, {
+      const fetchFn = this._fetch;
+      const resp = await fetchFn(`${this.aiBaseUrl}${ENDPOINTS.AI_HEALTH}`, {
         method: "GET",
+        mode: "cors",
         headers: { Accept: "application/json" },
         signal: controller.signal,
       });
@@ -401,8 +406,10 @@ export class VoiceAIClient {
 
     let resp;
     try {
-      resp = await this._fetch(`${this.aiBaseUrl}${ENDPOINTS.AI_INTERPRET}`, {
+      const fetchFn = this._fetch;
+      resp = await fetchFn(`${this.aiBaseUrl}${ENDPOINTS.AI_INTERPRET}`, {
         method: "POST",
+        mode: "cors",
         headers: {
           Accept: "application/json",
           Authorization: `Bearer ${String(authToken).trim()}`,
