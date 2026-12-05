@@ -78,6 +78,13 @@ def create_voice_app(
         allow_headers=["Authorization", "Content-Type", "Accept"],
     )
 
+    @app.middleware("http")
+    async def allow_private_network_cors(request: Request, call_next):
+        response = await call_next(request)
+        if request.headers.get("access-control-request-private-network") == "true":
+            response.headers["Access-Control-Allow-Private-Network"] = "true"
+        return response
+
     @app.get(
         "/health",
         response_model=VoiceHealthResponse,

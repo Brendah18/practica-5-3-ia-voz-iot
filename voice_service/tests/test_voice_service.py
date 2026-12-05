@@ -355,8 +355,15 @@ def _build_test_client(
 
 def test_health_does_not_leak_secrets() -> None:
     client = _build_test_client()
-    resp = client.get("/health")
+    resp = client.get(
+        "/health",
+        headers={
+            "Origin": "https://brendah18.github.io",
+            "Access-Control-Request-Private-Network": "true",
+        },
+    )
     assert resp.status_code == 200
+    assert resp.headers.get("access-control-allow-private-network") == "true"
     body = resp.text
     assert "NEVER_LEAK" not in body
     data = resp.json()
