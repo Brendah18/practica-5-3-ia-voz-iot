@@ -162,11 +162,19 @@ class VoiceServiceSettings:
         default_factory=lambda: os.getenv("GROQ_API_KEY", "").strip()
     )
     groq_whisper_model: str = field(
-        default_factory=lambda: os.getenv("GROQ_WHISPER_MODEL", "whisper-large-v3-turbo").strip()
+        default_factory=lambda: (
+            os.getenv("GROQ_STT_MODEL")
+            or os.getenv("GROQ_WHISPER_MODEL")
+            or "whisper-large-v3-turbo"
+        ).strip()
     )
     # Modelo de producción actual verificado en Groq Console Free Tier con soporte JSON
     groq_llm_model: str = field(
-        default_factory=lambda: os.getenv("GROQ_LLM_MODEL", "openai/gpt-oss-20b").strip()
+        default_factory=lambda: (
+            os.getenv("GROQ_CHAT_MODEL")
+            or os.getenv("GROQ_LLM_MODEL")
+            or "openai/gpt-oss-20b"
+        ).strip()
     )
 
     # Privacidad: NO almacenar audio en disco por defecto

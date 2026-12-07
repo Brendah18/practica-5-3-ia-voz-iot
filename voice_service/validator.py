@@ -48,27 +48,28 @@ _MULTI_CONNECTOR_PATTERNS = (
     re.compile(r"\b(?:y\s+luego|y\s+despues|y\s+tambien|y\s+entonces|despues\s+de|luego\s+|despues\s+|primero\s+.+\s+luego|primero\s+.+\s+despues)\b"),
 )
 
-# Patrones de ambigüedad / vaguedad
+# Patrones de ambigüedad / vaguedad (NOTA: "un poco" sí es válido si acompaña una orden concreta como "avanza un poco")
 _AMBIGUOUS_PATTERNS = (
-    re.compile(r"\b(?:haz\s+algo|hace\s+algo|algo\s+bonito|lo\s+que\s+quieras|como\s+tu\s+quieras|por\s+ahi|para\s+alla|hacia\s+alla|un\s+poco|cualquier\s+cosa|sorprendeme)\b"),
+    re.compile(r"\b(?:haz\s+algo|hace\s+algo|algo\s+bonito|lo\s+que\s+quieras|como\s+tu\s+quieras|por\s+ahi|para\s+alla|hacia\s+alla|cualquier\s+cosa|sorprendeme)\b"),
     re.compile(r"\b(?:que\s+hora|como\s+estas|quien\s+eres|que\s+puedes\s+hacer|cuenta\s+un\s+chiste)\b"),
 )
 
 # Detectores de intenciones individuales para detectar instrucciones múltiples en una misma frase
 _INTENT_SIGNATURES: List[Tuple[str, re.Pattern[str]]] = [
-    ("ADELANTE", re.compile(r"\b(?:adelante|avanza|avanzar|avanza\w*|frente|hacia\s+adelante|pa\s*delante)\b")),
-    ("ATRAS", re.compile(r"\b(?:atras|retrocede|retroceder|reversa|hacia\s+atras|pa\s*tras)\b")),
-    ("GIRAR_IZQUIERDA", re.compile(r"\b(?:gira|girar|dobla|doblar|vuelta|voltea|voltear)\b.*\bizquierda\b|\bizquierda\b.*\b(?:gira|girar|dobla|vuelta)\b")),
-    ("GIRAR_DERECHA", re.compile(r"\b(?:gira|girar|dobla|doblar|vuelta|voltea|voltear)\b.*\bderecha\b|\bderecha\b.*\b(?:gira|girar|dobla|vuelta)\b")),
+    ("ADELANTE", re.compile(r"\b(?:adelante|avanza|avanzar|avanza\w*|frente|hacia\s+adelante|para\s+adelante|pa\s*delante)\b")),
+    ("ATRAS", re.compile(r"\b(?:atras|retrocede|retroceder|reversa|hacia\s+atras|para\s+atras|pa\s*tras)\b")),
+    ("GIRAR_IZQUIERDA", re.compile(r"\b(?:gira|girar|dobla|doblar|vuelta|voltea|voltear)\b.*\bizquierda\b|\bizquierda\b.*\b(?:gira|girar|dobla|vuelta)\b|^(?:a\s+la\s+|hacia\s+la\s+|para\s+la\s+)?izquierda(?:\s+por\s+favor)?$")),
+    ("GIRAR_DERECHA", re.compile(r"\b(?:gira|girar|dobla|doblar|vuelta|voltea|voltear)\b.*\bderecha\b|\bderecha\b.*\b(?:gira|girar|dobla|vuelta)\b|^(?:a\s+la\s+|hacia\s+la\s+|para\s+la\s+)?derecha(?:\s+por\s+favor)?$")),
     ("MOVER_IZQUIERDA", re.compile(r"\b(?:mueve|mover|cabina|torreta|desplaza|desplazar)\b.*\bizquierda\b|\bizquierda\b.*\b(?:cabina|torreta)\b")),
     ("MOVER_DERECHA", re.compile(r"\b(?:mueve|mover|cabina|torreta|desplaza|desplazar)\b.*\bderecha\b|\bderecha\b.*\b(?:cabina|torreta)\b")),
-    ("SUBIR_BRAZO", re.compile(r"\b(?:sube|subir|levanta|levantar|eleva|elevar|arriba)\b.*\b(?:brazo|pala|palanca|grua)\b|\b(?:brazo|pala|palanca)\b.*\b(?:arriba|sube|subir)\b")),
-    ("BAJAR_BRAZO", re.compile(r"\b(?:baja|bajar|desciende|descender|abajo)\b.*\b(?:brazo|pala|palanca|grua)\b|\b(?:brazo|pala|palanca)\b.*\b(?:abajo|baja|bajar)\b")),
+    ("SUBIR_BRAZO", re.compile(r"\b(?:sube|subir|levanta|levantar|eleva|elevar|arriba)\b.*\b(?:brazo|pala|cuchara|palanca|grua)\b|\b(?:brazo|pala|cuchara|palanca)\b.*\b(?:arriba|sube|subir)\b")),
+    ("BAJAR_BRAZO", re.compile(r"\b(?:baja|bajar|desciende|descender|abajo)\b.*\b(?:brazo|pala|cuchara|palanca|grua)\b|\b(?:brazo|pala|cuchara|palanca)\b.*\b(?:abajo|baja|bajar)\b")),
     ("LUZ_LED", re.compile(r"\b(?:luz|luces|led|faro|faros|iluminacion)\b")),
     ("ACTIVAR_SONIDO", re.compile(r"\b(?:activa|activar|enciende|encender|prende|prender|pon|poner)\b.*\b(?:sonido|audio|bocina|claxon|musica)\b|\bsonido\s+(?:on|encendido|activado)\b")),
     ("DESACTIVAR_SONIDO", re.compile(r"\b(?:desactiva|desactivar|apaga|apagar|quita|quitar|calla|silencia|silenciar|mutea|mutear)\b.*\b(?:sonido|audio|bocina|claxon|musica)?\b|\bsilencio\s+sonido\b|\bsonido\s+(?:off|apagado|desactivado)\b")),
     ("CONTROL_REMOTO", re.compile(r"\b(?:control\s+remoto|velocidad|modo\s+remoto|cambia\w*\s+velocidad|sube\s+velocidad|baja\s+velocidad)\b")),
-    ("DETENER", re.compile(r"\b(?:detente|detener|deten|para|parar|pare|alto|stop|frena|frenar|quieto|espera)\b")),
+    # "para" solo cuenta como DETENER si NO es la preposición ("para atrás", "para adelante", "para la izquierda")
+    ("DETENER", re.compile(r"\b(?:detente|detener|deten|parada\s+general|parar|pare|alto|stop|frena|frenar|quieto)\b|\bpara(?!\s+(?:adelante|atras|arriba|abajo|la\b|el\b|alla|aca|frente|izquierda|derecha))\b")),
 ]
 
 # Detección de duración explícita hablada ("por 10 segundos", "3 segundos", "2000 milisegundos")
@@ -164,10 +165,10 @@ def _is_underspecified_command(norm: str) -> Optional[str]:
     if re.search(r"\b(?:gira|girar|dobla|doblar|vuelta)\b", norm) and not re.search(r"\b(?:izquierda|derecha)\b", norm):
         return "Orden ambigua: especifica dirección (izquierda o derecha)."
     if re.search(r"\b(?:mueve|mover|muevete|cabina|torreta)\b", norm) and not re.search(
-        r"\b(?:izquierda|derecha|adelante|atras|brazo|pala)\b", norm
+        r"\b(?:izquierda|derecha|adelante|atras|brazo|pala|cuchara)\b", norm
     ):
         return "Orden ambigua: especifica hacia dónde mover."
-    if re.search(r"\b(?:brazo|pala|palanca)\b", norm) and not re.search(
+    if re.search(r"\b(?:brazo|pala|cuchara|palanca)\b", norm) and not re.search(
         r"\b(?:sube|subir|levanta|levantar|eleva|elevar|arriba|baja|bajar|desciende|descender|abajo)\b", norm
     ):
         return "Orden ambigua: indica si deseas subir o bajar el brazo."

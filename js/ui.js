@@ -4,8 +4,9 @@
  *
  * SEGURIDAD DOM:
  * - CERO usos de innerHTML con datos remotos o de usuario: únicamente textContent y createElement.
- * - Consola acotada (máximo 120 entradas) con hora local y latencia.
- * - Trazabilidad diferenciada en 5 capas: Transcripción, Propuesta JSON, Confirmación, HTTP y WSS.
+ * - Consola acotada (máximo 120 entradas) con hora local y latencia real.
+ * - Stepper explícito de los 6 estados (DESARMADO, GRABANDO, INTERPRETANDO, PROPUESTA, CONFIRMADO, ERROR).
+ * - Guía interactiva de 13 movimientos reales con frases sugeridas ("¿Qué decir?").
  */
 
 import { OFFICIAL_CATALOG, VOICE_LIMITS } from "./config.js";
@@ -33,6 +34,7 @@ export class VoiceUI {
     this.pillAi = this.$("pill-ai");
     this.pillMode = this.$("pill-mode");
     this.pillArmed = this.$("pill-armed");
+    this.fsmStepper = this.$("fsm-stepper");
 
     // Captura de voz
     this.waveformCanvas = this.$("audio-waveform");
@@ -44,6 +46,7 @@ export class VoiceUI {
     this.recordTimer = this.$("record-timer");
     this.recordProgress = this.$("record-progress");
     this.recordRms = this.$("record-rms");
+    this.rmsMeterFill = this.$("rms-meter-fill");
     this.recordMime = this.$("record-mime");
     this.recordStatus = this.$("record-status");
     this.providerSelect = this.$("select-ai-provider");
@@ -100,13 +103,13 @@ export class VoiceUI {
     this.linkSwaggerApi = this.$("link-swagger-api");
     this.linkSwaggerAi = this.$("link-swagger-ai");
 
-    // Catálogo y consola
-    this.catalogTbody = this.$("catalog-table-body");
+    // Guía 13 movimientos y consola
+    this.voiceGuideGrid = this.$("voice-guide-grid");
     this.consoleEl = this.$("event-console");
     this.btnClearConsole = this.$("btn-clear-console");
 
     this._logEntries = [];
-    this.renderCatalogTable(OFFICIAL_CATALOG);
+    this.renderVoiceGuide(OFFICIAL_CATALOG);
     this.renderProposal(null);
   }
 
@@ -121,7 +124,7 @@ export class VoiceUI {
 
   updateApiIndicator(health) {
     if (health?.online) {
-      setPill(this.pillApi, `API: En línea (${health.latencyMs} ms)`, "online");
+      setPill(this.pillApi, `API: OK (${health.latencyMs} ms)`, "online");
     } else {
       setPill(this.pillApi, "API: Fuera de línea", "offline");
     }
@@ -129,9 +132,9 @@ export class VoiceUI {
 
   updateRdsIndicator(rds) {
     if (rds?.state === "online") {
-      setPill(this.pillRds, `RDS: Disponible (${rds.latencyMs} ms)`, "online");
+      setPill(this.pillRds, `RDS: OK (${rds.latencyMs} ms)`, "online");
     } else if (rds?.state === "offline") {
-      setPill(this.pillRds, "RDS: No disponible (503)", "offline");
+      setPill(this.pillRds, "RDS: 503", "offline");
     } else {
       setPill(this.pillRds, "RDS: Sin verificar", "warn");
     }
@@ -147,7 +150,7 @@ export class VoiceUI {
     }
   }
 
-  updateAiIndicator(aiHealth, selectedProvider = "gemini") {
+  updateAiIndicator(aiHealth, selectedProvider = "groq") {
     if (!aiHealth?.online) {
       setPill(this.pillAi, "IA: Fuera de línea", "offline");
       return;
@@ -156,23 +159,26 @@ export class VoiceUI {
     if (provInfo && provInfo.configurado) {
       setPill(this.pillAi, `IA: ${selectedProvider.toUpperCase()} listo (${aiHealth.latencyMs} ms)`, "online");
     } else {
-      setPill(this.pillAi, `IA: ${selectedProvider.toUpperCase()} sin clave .env`, "warn");
+      setPill(this.pillAi, `IA: ${selectedProvider.toUpperCase()} sin clave`, "warn");
     }
   }
 
   updateSession(session, hasManualToken = false) {
     if (!this.sessionBanner) return;
     if (session) {
-      this.sessionBanner.textContent = `Sesión activa: ${session.nombre_completo} · Rol ${session.rol}`;
-      this.sessionBanner.className = "small fw-bold text-success";
+      this.sessionBanner.textContent = `Sesión activa: ${session.nombre_completo} · ${session.rol}`;
+      this.sessionBanner.className = "fw-bold text-success";
+      this.sessionBanner.style.fontSize = "0.77rem";
       if (this.btnLogout) this.btnLogout.disabled = false;
     } else if (hasManualToken) {
-      this.sessionBanner.textContent = "Token Bearer auxiliar configurado (válido para POST /voice/interpret).";
-      this.sessionBanner.className = "small fw-bold text-primary";
+      this.sessionBanner.textContent = "Token Bearer auxiliar activo (en RAM).";
+      this.sessionBanner.className = "fw-bold text-primary";
+      this.sessionBanner.style.fontSize = "0.77rem";
       if (this.btnLogout) this.btnLogout.disabled = false;
     } else {
-      this.sessionBanner.textContent = "Sin sesión autenticada (puedes probar Simulación Local o iniciar sesión).";
-      this.sessionBanner.className = "small fw-semibold text-muted";
+      this.sessionBanner.textContent = "Sin sesión autenticada (inicia sesión para IA y Control Real).";
+      this.sessionBanner.className = "fw-semibold text-muted";
+      this.sessionBanner.style.fontSize = "0.77rem";
       if (this.btnLogout) this.btnLogout.disabled = true;
     }
   }
@@ -185,7 +191,7 @@ export class VoiceUI {
     const autoOpt = document.createElement("option");
     autoOpt.value = "";
     autoOpt.textContent = devices.length > 0
-      ? `Automático (${devices.length} micrófono${devices.length === 1 ? "" : "s"} detectado${devices.length === 1 ? "" : "s"})`
+      ? `Automático (${devices.length} micrófono${devices.length === 1 ? "" : "s"})`
       : "Automático (sin micrófonos detectados aún)";
     this.micSelect.appendChild(autoOpt);
 
@@ -214,14 +220,17 @@ export class VoiceUI {
       this.btnRecordCancel.disabled = !recording;
     }
     if (mimeType && this.recordMime) {
-      this.recordMime.textContent = mimeType;
+      this.recordMime.textContent = mimeType.split(";")[0];
     }
     if (statusText && this.recordStatus) {
       this.recordStatus.textContent = statusText;
     } else if (this.recordStatus) {
       this.recordStatus.textContent = recording
-        ? "Grabando micrófono en vivo (máximo 8 s / 2 MB)..."
+        ? "Escuchando voz en vivo... habla claro y pulsa Detener."
         : "Micrófono inactivo (pistas liberadas).";
+    }
+    if (!recording && this.rmsMeterFill) {
+      this.rmsMeterFill.style.width = "0%";
     }
   }
 
@@ -235,13 +244,28 @@ export class VoiceUI {
       this.recordProgress.setAttribute("aria-valuenow", String(pct));
     }
     if (this.recordRms) {
-      this.recordRms.textContent = `RMS ${rms.toFixed(3)}`;
+      const levelLabel = rms >= 0.025 ? "Voz clara" : rms >= 0.004 ? "Suave" : "Silencio";
+      this.recordRms.textContent = `${rms.toFixed(3)} (${levelLabel})`;
+    }
+    if (this.rmsMeterFill) {
+      const barPct = Math.min(100, Math.round((rms / 0.08) * 100));
+      this.rmsMeterFill.style.width = `${barPct}%`;
+    }
+  }
+
+  highlightGuideCommand(commandCode) {
+    if (!this.voiceGuideGrid) return;
+    const target = String(commandCode || "").toUpperCase();
+    for (const tile of this.voiceGuideGrid.querySelectorAll(".guide-tile")) {
+      tile.classList.toggle("is-selected", tile.getAttribute("data-code") === target);
     }
   }
 
   renderProposal(proposal, remainingMs = 0) {
     if (!proposal) {
-      if (this.transcriptBox) this.transcriptBox.textContent = "Sin transcripción todavía. Graba una frase o prueba una en simulación local.";
+      if (this.transcriptBox) {
+        this.transcriptBox.textContent = "Sin transcripción todavía. Habla una frase de la Guía o toca una tarjeta para ensayar.";
+      }
       if (this.proposalBadge) setPill(this.proposalBadge, "Sin propuesta", "neutral");
       if (this.proposalCode) this.proposalCode.textContent = "—";
       if (this.proposalDuration) this.proposalDuration.textContent = "—";
@@ -256,13 +280,14 @@ export class VoiceUI {
       }
       if (this.btnConfirm) this.btnConfirm.disabled = true;
       if (this.btnCancel) this.btnCancel.disabled = true;
+      this.highlightGuideCommand("");
       return;
     }
 
     if (this.transcriptBox) {
       this.transcriptBox.textContent = proposal.transcripcion
         ? `“${proposal.transcripcion}”`
-        : "(vacío / silencio)";
+        : "(silencio o audio sin voz reconocible)";
     }
 
     if (this.aiLatencyBadge) {
@@ -281,39 +306,55 @@ export class VoiceUI {
     }
 
     if (proposal.valido) {
-      setPill(this.proposalBadge, `Propuesta VÁLIDA (${proposal.proveedor})`, "online");
+      setPill(this.proposalBadge, `PROPUESTA VÁLIDA (${proposal.proveedor})`, "online");
       if (this.proposalCode) {
         this.proposalCode.textContent = proposal.etiqueta || `${proposal.id_comando} · ${proposal.codigo}`;
       }
       if (this.proposalDuration) {
-        this.proposalDuration.textContent = proposal.codigo === "DETENER" ? "0 ms (paro inmediato)" : `${proposal.duracion_ms} ms`;
+        this.proposalDuration.textContent = proposal.codigo === "DETENER" ? "0 ms (inmediato)" : `${proposal.duracion_ms} ms`;
       }
       if (this.proposalReason) this.proposalReason.textContent = proposal.motivo || "Pendiente de confirmación explícita.";
       if (this.proposalTtl) {
         this.proposalTtl.textContent = remainingMs > 0
-          ? `Vigente ${(remainingMs / 1000).toFixed(0)} s`
+          ? `${Math.ceil(remainingMs / 1000)} s`
           : "Expirada";
       }
+      this.highlightGuideCommand(proposal.codigo);
     } else {
       setPill(this.proposalBadge, "RECHAZADA por seguridad", "offline");
       if (this.proposalCode) this.proposalCode.textContent = "null (bloqueada)";
       if (this.proposalDuration) this.proposalDuration.textContent = "null";
       if (this.proposalReason) this.proposalReason.textContent = proposal.motivo || "Orden rechazada.";
       if (this.proposalTtl) this.proposalTtl.textContent = "No ejecutable";
+      this.highlightGuideCommand("");
     }
   }
 
   updateControllerState(state) {
     setPill(
       this.pillMode,
-      state.mode === "REAL" ? "MODO: CONTROL REAL (AWS)" : "MODO: SIMULACIÓN LOCAL",
+      state.mode === "REAL" ? "MODO: REAL (AWS)" : "MODO: LOCAL",
       state.mode === "REAL" ? "warn" : "neutral"
     );
+
+    const fsmLabel = state.workflowState || (state.armed ? "CONFIRMADO" : "DESARMADO");
+    const armedVariant =
+      fsmLabel === "ERROR"
+        ? "offline"
+        : state.armed
+          ? "online"
+          : "offline";
     setPill(
       this.pillArmed,
-      state.armed ? "ESTADO: ARMADO" : "ESTADO: DESARMADO",
-      state.armed ? "online" : "offline"
+      state.armed ? `ARMADO · ${fsmLabel}` : `DESARMADO · ${fsmLabel}`,
+      armedVariant
     );
+
+    if (this.fsmStepper) {
+      for (const el of this.fsmStepper.querySelectorAll(".fsm-step")) {
+        el.classList.toggle("is-active", el.getAttribute("data-fsm") === fsmLabel);
+      }
+    }
 
     if (this.btnModeLocal) {
       this.btnModeLocal.classList.toggle("active", state.mode === "LOCAL");
@@ -326,7 +367,7 @@ export class VoiceUI {
     }
 
     if (this.btnArmToggle) {
-      this.btnArmToggle.textContent = state.armed ? "Desarmar envío" : "Habilitar envío (Armar)";
+      this.btnArmToggle.textContent = state.armed ? "Desarmar envío" : "Habilitar envío";
       this.btnArmToggle.classList.toggle("btn-success", !state.armed);
       this.btnArmToggle.classList.toggle("btn-outline-danger", state.armed);
       this.btnArmToggle.disabled = state.mode === "REAL" && !state.canArmReal && !state.armed;
@@ -341,7 +382,7 @@ export class VoiceUI {
     }
     if (this.proposalTtl && state.pendingProposal) {
       this.proposalTtl.textContent = state.pendingRemainingMs > 0
-        ? `Vigente ${Math.ceil(state.pendingRemainingMs / 1000)} s`
+        ? `${Math.ceil(state.pendingRemainingMs / 1000)} s`
         : "Expirada";
     }
 
@@ -350,7 +391,6 @@ export class VoiceUI {
       setPill(this.activeCmdBadge, label, state.activeCommand === "DETENER" ? "neutral" : "online");
     }
 
-    // Capa 4: Aceptación HTTP
     if (state.lastHttpResult) {
       const r = state.lastHttpResult;
       if (this.httpStatus) {
@@ -363,7 +403,7 @@ export class VoiceUI {
       }
       if (this.httpDetail) this.httpDetail.textContent = r.detail || "—";
       if (this.httpLatency) {
-        this.httpLatency.textContent = r.simulated ? "Simulación local" : `${r.latencyMs ?? 0} ms`;
+        this.httpLatency.textContent = r.simulated ? "Local" : `${r.latencyMs ?? 0} ms`;
       }
     }
   }
@@ -377,44 +417,63 @@ export class VoiceUI {
     if (this.wssDetail) {
       const parts = [
         `Vehículo #${ev.id_vehiculo}`,
-        ev.id_comando !== null ? `id_comando=${ev.id_comando}` : null,
+        ev.id_comando !== null ? `id=${ev.id_comando}` : null,
         ev.origen ? `origen=${ev.origen}` : null,
-        ev.guardado_en_historial === true ? "historial=Sí" : null,
       ].filter(Boolean);
-      this.wssDetail.textContent = `${parts.join(" · ")} — Evento de red (no equivale a ejecución física sin hardware).`;
+      this.wssDetail.textContent = `${parts.join(" · ")} — Evento de red (sin hardware).`;
     }
     if (this.wssTime) {
       this.wssTime.textContent = formatClock(ev.receivedAt);
     }
   }
 
-  renderCatalogTable(catalog) {
-    if (!this.catalogTbody) return;
-    this.catalogTbody.textContent = "";
+  /** Renderiza las 13 tarjetas interactivas "¿Qué decir?" usando exclusivamente DOM seguro */
+  renderVoiceGuide(catalog) {
+    if (!this.voiceGuideGrid) return;
+    this.voiceGuideGrid.textContent = "";
+    const frag = document.createDocumentFragment();
 
     for (const item of catalog) {
-      const tr = document.createElement("tr");
-      if (item.id_comando === 13) tr.className = "table-danger";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = item.id_comando === 13 ? "guide-tile is-stop" : "guide-tile";
+      btn.setAttribute("data-code", item.nombre);
+      btn.setAttribute("data-phrase", item.ejemplo || item.nombre);
+      btn.setAttribute("role", "listitem");
+      btn.title = `Probar frase de ejemplo: ${item.ejemplo || item.nombre}`;
 
-      const tdId = document.createElement("td");
-      const codeId = document.createElement("code");
-      codeId.textContent = String(item.id_comando).padStart(2, "0");
-      tdId.appendChild(codeId);
+      const head = document.createElement("div");
+      head.className = "guide-tile-head";
 
-      const tdName = document.createElement("td");
-      const codeName = document.createElement("code");
-      codeName.textContent = item.nombre;
-      tdName.appendChild(codeName);
+      const codeSpan = document.createElement("span");
+      codeSpan.className = "guide-tile-code";
+      codeSpan.textContent = `${item.icono || "🎙️"} ${item.etiqueta || `${String(item.id_comando).padStart(2, "0")} · ${item.nombre}`}`;
 
-      const tdCat = document.createElement("td");
-      tdCat.textContent = item.categoria || "RDS";
+      const catSpan = document.createElement("span");
+      catSpan.className = "guide-tile-cat";
+      catSpan.textContent = item.categoria || "RDS";
 
-      const tdExample = document.createElement("td");
-      tdExample.textContent = item.ejemplo || item.nombre;
+      head.append(codeSpan, catSpan);
 
-      tr.append(tdId, tdName, tdCat, tdExample);
-      this.catalogTbody.appendChild(tr);
+      const say = document.createElement("div");
+      say.className = "guide-tile-say";
+      say.textContent = item.decir || `«${item.ejemplo || item.nombre}»`;
+
+      if (item.id_comando === 13) {
+        const leftWrap = document.createElement("div");
+        leftWrap.append(codeSpan);
+        const rightWrap = document.createElement("div");
+        rightWrap.className = "guide-tile-say";
+        rightWrap.textContent = item.decir || "«Detente» · «Alto» · «Stop»";
+        btn.append(leftWrap, rightWrap);
+      } else {
+        btn.append(head, say);
+      }
+
+      frag.appendChild(btn);
     }
+
+    this.voiceGuideGrid.appendChild(frag);
   }
 
   appendConsole(message, level = "info", latencyMs = null, timestamp = new Date()) {

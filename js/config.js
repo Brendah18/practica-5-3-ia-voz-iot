@@ -53,19 +53,19 @@ export const ENDPOINTS = Object.freeze({
  * Catálogo oficial real de 13 comandos verificado en GET /api/vehiculos/1/comandos (Amazon RDS).
  */
 export const OFFICIAL_CATALOG = Object.freeze([
-  Object.freeze({ id_comando: 1,  codigo: 1,  nombre: "ADELANTE",          etiqueta: "01 · ADELANTE",          categoria: "ORUGAS",    discreto: false, ejemplo: "Avanza hacia adelante dos segundos" }),
-  Object.freeze({ id_comando: 2,  codigo: 2,  nombre: "ATRAS",             etiqueta: "02 · ATRÁS",             categoria: "ORUGAS",    discreto: false, ejemplo: "Retrocede en reversa" }),
-  Object.freeze({ id_comando: 3,  codigo: 3,  nombre: "GIRAR_IZQUIERDA",   etiqueta: "03 · GIRAR IZQUIERDA",   categoria: "ORUGAS",    discreto: false, ejemplo: "Gira a la izquierda" }),
-  Object.freeze({ id_comando: 4,  codigo: 4,  nombre: "GIRAR_DERECHA",     etiqueta: "04 · GIRAR DERECHA",     categoria: "ORUGAS",    discreto: false, ejemplo: "Dobla a la derecha" }),
-  Object.freeze({ id_comando: 5,  codigo: 5,  nombre: "MOVER_IZQUIERDA",   etiqueta: "05 · CABINA IZQUIERDA",  categoria: "CABINA",    discreto: false, ejemplo: "Mueve la cabina a la izquierda" }),
-  Object.freeze({ id_comando: 6,  codigo: 6,  nombre: "MOVER_DERECHA",     etiqueta: "06 · CABINA DERECHA",    categoria: "CABINA",    discreto: false, ejemplo: "Mueve la cabina a la derecha" }),
-  Object.freeze({ id_comando: 7,  codigo: 7,  nombre: "SUBIR_BRAZO",       etiqueta: "07 · SUBIR BRAZO",       categoria: "BRAZO",     discreto: false, ejemplo: "Sube el brazo o levanta la pala" }),
-  Object.freeze({ id_comando: 8,  codigo: 8,  nombre: "BAJAR_BRAZO",       etiqueta: "08 · BAJAR BRAZO",       categoria: "BRAZO",     discreto: false, ejemplo: "Baja el brazo" }),
-  Object.freeze({ id_comando: 9,  codigo: 9,  nombre: "LUZ_LED",           etiqueta: "09 · LUZ / LED",         categoria: "AUXILIAR",  discreto: true,  ejemplo: "Enciende la luz LED" }),
-  Object.freeze({ id_comando: 10, codigo: 10, nombre: "ACTIVAR_SONIDO",    etiqueta: "10 · ACTIVAR SONIDO",    categoria: "AUXILIAR",  discreto: true,  ejemplo: "Activa el sonido" }),
-  Object.freeze({ id_comando: 11, codigo: 11, nombre: "DESACTIVAR_SONIDO", etiqueta: "11 · DESACTIVAR SONIDO", categoria: "AUXILIAR",  discreto: true,  ejemplo: "Desactiva el sonido / silencia" }),
-  Object.freeze({ id_comando: 12, codigo: 12, nombre: "CONTROL_REMOTO",    etiqueta: "12 · CONTROL REMOTO",    categoria: "AUXILIAR",  discreto: true,  ejemplo: "Modo control remoto / velocidad" }),
-  Object.freeze({ id_comando: 13, codigo: 13, nombre: "DETENER",           etiqueta: "13 · DETENER (STOP)",    categoria: "SEGURIDAD", discreto: true,  ejemplo: "Detente / alto / stop" }),
+  Object.freeze({ id_comando: 1,  codigo: 1,  nombre: "ADELANTE",          etiqueta: "01 · ADELANTE",          icono: "⬆️", categoria: "ORUGAS",    discreto: false, ejemplo: "Avanza hacia adelante dos segundos", decir: "«Avanza» · «Adelante 2 s»" }),
+  Object.freeze({ id_comando: 2,  codigo: 2,  nombre: "ATRAS",             etiqueta: "02 · ATRÁS",             icono: "⬇️", categoria: "ORUGAS",    discreto: false, ejemplo: "Retrocede en reversa",               decir: "«Atrás» · «Reversa»" }),
+  Object.freeze({ id_comando: 3,  codigo: 3,  nombre: "GIRAR_IZQUIERDA",   etiqueta: "03 · GIRAR IZQUIERDA",   icono: "↖️", categoria: "ORUGAS",    discreto: false, ejemplo: "Gira a la izquierda",                decir: "«Gira a la izquierda»" }),
+  Object.freeze({ id_comando: 4,  codigo: 4,  nombre: "GIRAR_DERECHA",     etiqueta: "04 · GIRAR DERECHA",     icono: "↗️", categoria: "ORUGAS",    discreto: false, ejemplo: "Gira a la derecha",                  decir: "«Gira a la derecha»" }),
+  Object.freeze({ id_comando: 5,  codigo: 5,  nombre: "MOVER_IZQUIERDA",   etiqueta: "05 · CABINA IZQUIERDA",  icono: "↩️", categoria: "CABINA",    discreto: false, ejemplo: "Mueve la cabina a la izquierda",     decir: "«Cabina a la izquierda»" }),
+  Object.freeze({ id_comando: 6,  codigo: 6,  nombre: "MOVER_DERECHA",     etiqueta: "06 · CABINA DERECHA",    icono: "↪️", categoria: "CABINA",    discreto: false, ejemplo: "Mueve la cabina a la derecha",       decir: "«Cabina a la derecha»" }),
+  Object.freeze({ id_comando: 7,  codigo: 7,  nombre: "SUBIR_BRAZO",       etiqueta: "07 · SUBIR BRAZO",       icono: "🦾", categoria: "BRAZO",     discreto: false, ejemplo: "Sube el brazo",                      decir: "«Sube el brazo / pala»" }),
+  Object.freeze({ id_comando: 8,  codigo: 8,  nombre: "BAJAR_BRAZO",       etiqueta: "08 · BAJAR BRAZO",       icono: "⬇️", categoria: "BRAZO",     discreto: false, ejemplo: "Baja la cuchara",                    decir: "«Baja el brazo / cuchara»" }),
+  Object.freeze({ id_comando: 9,  codigo: 9,  nombre: "LUZ_LED",           etiqueta: "09 · LUZ / LED",         icono: "💡", categoria: "AUXILIAR",  discreto: true,  ejemplo: "Enciende la luz LED",                decir: "«Enciende / apaga la luz»" }),
+  Object.freeze({ id_comando: 10, codigo: 10, nombre: "ACTIVAR_SONIDO",    etiqueta: "10 · ACTIVAR SONIDO",    icono: "🔊", categoria: "AUXILIAR",  discreto: true,  ejemplo: "Activa el sonido",                   decir: "«Activa el sonido»" }),
+  Object.freeze({ id_comando: 11, codigo: 11, nombre: "DESACTIVAR_SONIDO", etiqueta: "11 · DESACTIVAR SONIDO", icono: "🔇", categoria: "AUXILIAR",  discreto: true,  ejemplo: "Silencia el sonido",                 decir: "«Desactiva / silencia sonido»" }),
+  Object.freeze({ id_comando: 12, codigo: 12, nombre: "CONTROL_REMOTO",    etiqueta: "12 · CONTROL REMOTO",    icono: "⚡", categoria: "AUXILIAR",  discreto: true,  ejemplo: "Cambia la velocidad",                decir: "«Control remoto / velocidad»" }),
+  Object.freeze({ id_comando: 13, codigo: 13, nombre: "DETENER",           etiqueta: "13 · DETENER (STOP)",    icono: "🛑", categoria: "SEGURIDAD", discreto: true,  ejemplo: "Detente ahora",                      decir: "«Detente» · «Alto» · «Stop» · «Para todo»" }),
 ]);
 
 export const KNOWN_WS_EVENTS = Object.freeze([

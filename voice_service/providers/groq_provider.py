@@ -58,6 +58,29 @@ def _is_groq_rate_limit(exc: Exception) -> bool:
     return "ratelimit" in name or "429" in msg or "rate_limit" in msg
 
 
+_WHISPER_DOMAIN_PROMPT = (
+    "Comandos cortos en español para una excavadora IoT: "
+    "adelante, avanza, atrás, retrocede, reversa, gira a la izquierda, gira a la derecha, "
+    "mueve la cabina a la izquierda, mueve la cabina a la derecha, sube el brazo, levanta la pala, "
+    "baja el brazo, baja la cuchara, enciende la luz LED, activa el sonido, desactiva el sonido, "
+    "silencia la bocina, control remoto, velocidad, detente, alto, stop."
+)
+
+_WHISPER_HALLUCINATIONS = {
+    "gracias",
+    "gracias.",
+    "¡gracias!",
+    "muchas gracias",
+    "muchas gracias.",
+    "subtitulos realizados por la comunidad de amara.org",
+    "subtítulos realizados por la comunidad de amara.org",
+    "suscribete",
+    "suscríbete",
+    "gracias por ver el video",
+    "gracias por ver el vídeo",
+}
+
+
 class GroqVoiceProvider(VoiceAIProvider):
     """Adaptador Groq: Whisper (`audio.transcriptions.create`) + LLM JSON (`chat.completions.create`)."""
 
@@ -101,12 +124,13 @@ class GroqVoiceProvider(VoiceAIProvider):
         ext = _MIME_TO_EXT.get(mime_type, "webm")
         safe_filename = filename if ("." in (filename or "") and len(filename) <= 64) else f"comando.{ext}"
 
-        # Etapa 1: Transcripción con Whisper en memoria (sin guardar archivo en disco)
+        # Etapa 1: Transcripción con Whisper en memoria (con prompt de vocabulario en español)
         try:
             transcription_resp = client.audio.transcriptions.create(
                 file=(safe_filename, audio_bytes, mime_type),
                 model=self.whisper_model,
                 language="es",
+                prompt=_WHISPER_DOMAIN_PROMPT,
                 response_format="json",
                 temperature=0.0,
             )
@@ -126,8 +150,8 @@ class GroqVoiceProvider(VoiceAIProvider):
             else str(getattr(transcription_resp, "text", "") or "")
         ).strip()
 
-        # Si Whisper devolvió silencio/vacío, ahorramos la llamada al LLM
-        if not transcript:
+        # Si Whisper devolvió silencio/vacío o alucinación típica de silencio, ahorramos la llamada al LLM
+        if not transcript or transcript.lower() in _WHISPER_HALLUCINATIONS:
             empty_json = json.dumps(
                 {"valido": False, "transcripcion": "", "codigo": None, "duracion_ms": None},
                 ensure_ascii=False,

@@ -1,19 +1,19 @@
 /* ============================================================================
  * Práctica 5.3 — IA Multimodal por Voz para IoT
- * Tema pastel coherente con CONTROL (4.1), Visión CV (5.1) y Sensores (5.2)
- * Diseño móvil accesible (WCAG AA), táctil y sin desbordamientos.
+ * Dashboard Bento compacto, sin espacios vacíos, estética pastel coherente,
+ * accesible (WCAG AA) y 100 % responsivo móvil + escritorio.
  * ============================================================================ */
 
 :root {
-  --ink: #3b1c5a;
+  --ink: #351654;
   --ink-muted: #5d4a75;
   --pink: #ec4899;
   --pink-dark: #be185d;
   --lilac: #9333ea;
   --sky: #0284c7;
-  --card-bg: rgba(255, 255, 255, 0.94);
-  --card-border: rgba(236, 72, 153, 0.28);
-  --shadow: 0 10px 26px rgba(147, 51, 234, 0.12);
+  --card-bg: rgba(255, 255, 255, 0.95);
+  --card-border: rgba(236, 72, 153, 0.26);
+  --shadow: 0 8px 22px rgba(147, 51, 234, 0.11);
 }
 
 * {
@@ -24,9 +24,9 @@ body {
   font-family: "Nunito", "Quicksand", "Segoe UI", system-ui, sans-serif;
   color: var(--ink);
   background:
-    radial-gradient(circle at 10% 12%, rgba(255, 224, 242, 0.92) 0%, transparent 40%),
-    radial-gradient(circle at 88% 10%, rgba(237, 233, 254, 0.95) 0%, transparent 44%),
-    radial-gradient(circle at 75% 88%, rgba(224, 242, 254, 0.9) 0%, transparent 44%),
+    radial-gradient(circle at 8% 10%, rgba(255, 224, 242, 0.92) 0%, transparent 38%),
+    radial-gradient(circle at 90% 8%, rgba(237, 233, 254, 0.96) 0%, transparent 42%),
+    radial-gradient(circle at 78% 92%, rgba(224, 242, 254, 0.9) 0%, transparent 42%),
     linear-gradient(155deg, #fff5fa 0%, #f5f3ff 52%, #fdf2f8 100%);
   overflow-x: hidden;
   min-height: 100vh;
@@ -35,34 +35,38 @@ body {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-select:focus-visible {
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
   outline: 3px solid #ec4899 !important;
   outline-offset: 2px;
 }
 
-/* Header */
+/* Header compacto */
 .voice-header {
-  background: linear-gradient(90deg, rgba(255, 245, 250, 0.96), rgba(245, 243, 255, 0.96));
+  background: linear-gradient(90deg, rgba(255, 245, 250, 0.97), rgba(245, 243, 255, 0.97));
   backdrop-filter: blur(12px);
   border-bottom: 1.5px solid var(--card-border);
-  box-shadow: 0 4px 16px rgba(236, 72, 153, 0.08);
+  box-shadow: 0 3px 12px rgba(236, 72, 153, 0.08);
 }
 
 .brand-badge {
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
   background: linear-gradient(135deg, #f472b6, #a855f7, #38bdf8);
   color: #fff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
-  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.3);
+  font-size: 1.05rem;
+  box-shadow: 0 4px 10px rgba(236, 72, 153, 0.28);
+  flex-shrink: 0;
 }
 
 .brand-title {
   font-weight: 900;
+  font-size: 0.98rem;
   background: linear-gradient(90deg, #be185d, #7e22ce);
   -webkit-background-clip: text;
   background-clip: text;
@@ -73,10 +77,10 @@ select:focus-visible {
 .status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  font-size: 0.74rem;
+  gap: 0.25rem;
+  font-size: 0.71rem;
   font-weight: 800;
-  padding: 0.3rem 0.7rem;
+  padding: 0.24rem 0.58rem;
   border-radius: 999px;
   border: 1.5px solid transparent;
   white-space: nowrap;
@@ -106,69 +110,128 @@ select:focus-visible {
   border-color: #d8b4fe;
 }
 
-/* Cards */
+/* Cards Bento sin relleno desperdiciado */
 .voice-card {
   background: var(--card-bg);
   border: 1.5px solid var(--card-border);
-  border-radius: 20px;
+  border-radius: 18px;
   box-shadow: var(--shadow);
   overflow: hidden;
 }
 
 .voice-card-header {
-  padding: 0.78rem 1rem;
-  background: linear-gradient(90deg, rgba(253, 242, 248, 0.92), rgba(245, 243, 255, 0.92));
-  border-bottom: 1px solid rgba(236, 72, 153, 0.18);
+  padding: 0.52rem 0.85rem;
+  background: linear-gradient(90deg, rgba(253, 242, 248, 0.95), rgba(245, 243, 255, 0.95));
+  border-bottom: 1px solid rgba(236, 72, 153, 0.16);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
 .voice-card-title {
-  font-size: 0.96rem;
-  font-weight: 800;
+  font-size: 0.88rem;
+  font-weight: 900;
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
   color: var(--ink);
 }
 
-/* Waveform */
+.voice-card-body {
+  padding: 0.72rem 0.85rem;
+}
+
+/* Stepper de 6 estados explícitos (Punto 6.1) */
+.fsm-stepper {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.28rem;
+}
+
+@media (max-width: 575.98px) {
+  .fsm-stepper {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.fsm-step {
+  text-align: center;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  padding: 0.24rem 0.3rem;
+  border-radius: 9px;
+  background: #f5f3ff;
+  color: #7c6896;
+  border: 1px solid #e9d5ff;
+  transition: all 0.18s ease;
+}
+
+.fsm-step.is-active {
+  background: linear-gradient(135deg, #ec4899, #9333ea);
+  color: #fff;
+  border-color: #9333ea;
+  box-shadow: 0 3px 10px rgba(147, 51, 234, 0.25);
+}
+
+.fsm-step.is-error.is-active {
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  border-color: #dc2626;
+}
+
+/* Waveform studio */
 .waveform-wrap {
-  border-radius: 16px;
-  border: 1.5px solid rgba(168, 85, 247, 0.28);
-  background: #faf5ff;
-  overflow: hidden;
-  padding: 0.35rem;
+  border-radius: 14px;
+  border: 1.5px solid rgba(168, 85, 247, 0.26);
+  background: linear-gradient(180deg, #fdf4ff 0%, #f5f3ff 100%);
+  padding: 0.35rem 0.5rem 0.45rem;
 }
 
 #audio-waveform {
   width: 100%;
-  height: 92px;
+  height: 76px;
   display: block;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
-/* Touch-friendly primary buttons */
+.rms-meter-track {
+  width: 78px;
+  height: 7px;
+  border-radius: 999px;
+  background: #e9d5ff;
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.rms-meter-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #f59e0b, #10b981, #ec4899);
+  transition: width 0.08s linear;
+}
+
+/* Botones táctiles cómodos */
 .btn-voice-primary {
-  min-height: 48px;
+  min-height: 44px;
   font-weight: 800;
-  border-radius: 14px;
+  font-size: 0.9rem;
+  border-radius: 13px;
   border: none;
   color: #fff;
   background: linear-gradient(135deg, #ec4899, #9333ea);
-  box-shadow: 0 6px 16px rgba(236, 72, 153, 0.28);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 5px 14px rgba(236, 72, 153, 0.26);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 
 .btn-voice-primary:hover,
 .btn-voice-primary:focus {
   color: #fff;
   transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(147, 51, 234, 0.35);
+  box-shadow: 0 7px 18px rgba(147, 51, 234, 0.34);
 }
 
 .btn-recording-live {
@@ -178,7 +241,7 @@ select:focus-visible {
 
 @keyframes pulseRec {
   0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
-  50% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+  50% { box-shadow: 0 0 0 9px rgba(220, 38, 38, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -186,14 +249,15 @@ select:focus-visible {
 }
 
 .btn-stop-priority {
-  min-height: 52px;
+  min-height: 44px;
   font-weight: 900;
-  letter-spacing: 0.03em;
-  border-radius: 15px;
+  font-size: 0.86rem;
+  letter-spacing: 0.02em;
+  border-radius: 13px;
   background: linear-gradient(135deg, #dc2626, #991b1b);
   border: 2px solid #fca5a5;
   color: #fff;
-  box-shadow: 0 6px 18px rgba(220, 38, 38, 0.32);
+  box-shadow: 0 5px 15px rgba(220, 38, 38, 0.28);
 }
 
 .btn-stop-priority:hover {
@@ -201,66 +265,157 @@ select:focus-visible {
   color: #fff;
 }
 
-/* Proposal JSON box */
-.proposal-json-box {
-  background: #1e1133;
-  color: #f5d0fe;
-  border-radius: 14px;
-  padding: 0.8rem 0.95rem;
-  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-  font-size: 0.82rem;
-  line-height: 1.42;
-  margin: 0;
-  overflow-x: auto;
-  border: 1.5px solid rgba(192, 132, 252, 0.35);
-}
-
+/* Capas 1–5 */
 .transcript-box {
   background: #fdf4ff;
   border: 1.5px dashed rgba(168, 85, 247, 0.45);
-  border-radius: 14px;
-  padding: 0.7rem 0.9rem;
-  font-size: 0.96rem;
-  font-weight: 700;
+  border-radius: 12px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 800;
   color: #4a044e;
-  min-height: 48px;
+  min-height: 38px;
 }
 
-/* Traceability layers */
+.proposal-json-box {
+  background: #1b0f2e;
+  color: #f5d0fe;
+  border-radius: 12px;
+  padding: 0.65rem 0.8rem;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.77rem;
+  line-height: 1.38;
+  margin: 0;
+  overflow-x: auto;
+  border: 1.5px solid rgba(192, 132, 252, 0.35);
+  height: 100%;
+}
+
 .layer-card {
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.92);
   border: 1.5px solid rgba(168, 85, 247, 0.22);
-  border-radius: 14px;
-  padding: 0.72rem 0.85rem;
+  border-radius: 12px;
+  padding: 0.58rem 0.72rem;
   height: 100%;
 }
 
 .layer-label {
-  font-size: 0.72rem;
-  font-weight: 800;
+  font-size: 0.68rem;
+  font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--ink-muted);
 }
 
-/* Quick test pills */
-.phrase-pill {
-  font-size: 0.75rem;
-  font-weight: 700;
-  border-radius: 999px;
-  padding: 0.28rem 0.68rem;
-  min-height: 34px;
+/* Guía Visual de Voz — 13 Movimientos simétrica sin espacios */
+.voice-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.42rem;
 }
 
-/* Console */
+.guide-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 0.08rem;
+  padding: 0.44rem 0.58rem;
+  border-radius: 12px;
+  border: 1.5px solid rgba(168, 85, 247, 0.22);
+  background: linear-gradient(160deg, #ffffff 0%, #fdf4ff 100%);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  width: 100%;
+}
+
+.guide-tile:hover {
+  transform: translateY(-1px);
+  border-color: #ec4899;
+  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.16);
+}
+
+.guide-tile.is-selected {
+  border-color: #16a34a;
+  background: linear-gradient(160deg, #f0fdf4 0%, #dcfce7 100%);
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2);
+}
+
+.guide-tile.is-stop {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  border-color: #fca5a5;
+  background: linear-gradient(90deg, #fff1f2 0%, #ffe4e6 100%);
+}
+
+.guide-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 0.3rem;
+}
+
+.guide-tile-code {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #6b21a8;
+}
+
+.guide-tile-say {
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: #4c1d95;
+  line-height: 1.22;
+}
+
+.guide-tile-cat {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 0.08rem 0.4rem;
+  border-radius: 999px;
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.guide-tile.is-stop .guide-tile-code {
+  color: #9f1239;
+}
+
+/* Quick test pills */
+.phrase-pill {
+  font-size: 0.71rem;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 0.2rem 0.56rem;
+}
+
+/* Consola flexible que rellena hasta alinear con la columna izquierda */
+.console-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+.console-card .voice-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
 .voice-console {
-  background: #180d29;
+  background: #170c28;
   color: #f3e8ff;
-  border-radius: 14px;
-  padding: 0.75rem;
+  border-radius: 12px;
+  padding: 0.65rem 0.75rem;
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-  font-size: 0.78rem;
-  height: 225px;
+  font-size: 0.75rem;
+  min-height: 170px;
+  max-height: 290px;
+  flex: 1 1 auto;
   overflow-y: auto;
   border: 1.5px solid rgba(168, 85, 247, 0.35);
 }
@@ -277,30 +432,42 @@ select:focus-visible {
 .console-danger { color: #f87171; font-weight: 800; }
 .console-info { color: #e9d5ff; }
 
-/* Privacy alert */
-.privacy-notice {
+/* Aviso compacto de privacidad */
+.privacy-strip {
   background: #fffbeb;
-  border: 1.5px solid #fcd34d;
+  border: 1px solid #fcd34d;
   color: #78350f;
-  border-radius: 14px;
-  padding: 0.65rem 0.85rem;
-  font-size: 0.82rem;
+  border-radius: 10px;
+  padding: 0.42rem 0.68rem;
+  font-size: 0.74rem;
+  line-height: 1.3;
+}
+
+/* Panel colapsable Endpoints */
+.endpoints-details > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.endpoints-details > summary::-webkit-details-marker {
+  display: none;
 }
 
 /* Footer */
 .voice-footer {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.9);
   border-top: 1.5px solid var(--card-border);
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   color: var(--ink-muted);
 }
 
 .kbd-chip {
   display: inline-block;
-  padding: 0.1rem 0.42rem;
-  font-size: 0.72rem;
+  padding: 0.06rem 0.36rem;
+  font-size: 0.68rem;
   font-weight: 800;
-  border-radius: 6px;
+  border-radius: 5px;
   background: #f3e8ff;
   color: #581c87;
   border: 1px solid #d8b4fe;

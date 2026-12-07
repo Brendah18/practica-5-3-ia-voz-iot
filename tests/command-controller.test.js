@@ -183,5 +183,52 @@ export async function runCommandControllerTests() {
     assert(attempts >= 1 && ctrl.getState().activeCommand === "DETENER", "Debe retornar a estado seguro DETENER");
   });
 
+  await test("Punto 6.2 y 6.3: error IA desarma en estado ERROR y cambiar de modo cancela propuesta pendiente", () => {
+    const ctrl = new VoiceCommandController({ setTimerFn: () => 1, clearTimerFn: () => {} });
+    ctrl.updateConnectivity({ apiOnline: true, wsOnline: true, hasSession: true });
+    ctrl.setArmed(true);
+    ctrl.propose(interpretPhraseLocally("Avanza un poco"));
+    assert(ctrl.getState().workflowState === "PROPUESTA", "Debe pasar a estado PROPUESTA");
+
+    // Cambiar de modo cancela propuesta pendiente
+    ctrl.setMode("REAL");
+    assert(ctrl.getState().pendingProposal === null, "Cambiar de modo debe cancelar propuesta pendiente");
+    assert(ctrl.getState().armed === false && ctrl.getState().workflowState === "DESARMADO", "Debe quedar DESARMADO");
+
+    // Error IA / 429 invalida propuesta, desarma y pasa a ERROR
+    ctrl.setArmed(true);
+    ctrl.propose(interpretPhraseLocally("Baja la cuchara"));
+    ctrl.handleAiError("HTTP 429 Cuota agotada");
+    assert(ctrl.getState().armed === false, "Error IA debe desarmar");
+    assert(ctrl.getState().pendingProposal === null, "Error IA debe invalidar propuesta");
+    assert(ctrl.getState().workflowState === "ERROR", "Debe pasar a estado ERROR");
+  });
+
+  await test("Punto 7.5: tras STOP ignora respuestas HTTP tardías en vuelo", async () => {
+    let resolveSlowFetch = null;
+    const ctrl = new VoiceCommandController({
+      setTimerFn: () => 1,
+      clearTimerFn: () => {},
+      onDispatchReal: (req) => {
+        if (req.id_comando === 13) return Promise.resolve({ status: 200, latencyMs: 10 });
+        return new Promise((resolve) => {
+          resolveSlowFetch = () => resolve({ status: 200, latencyMs: 900 });
+        });
+      },
+    });
+    ctrl.updateConnectivity({ apiOnline: true, wsOnline: true, hasSession: true });
+    ctrl.setMode("REAL");
+    ctrl.setArmed(true);
+    ctrl.propose(interpretPhraseLocally("Avanza dos segundos"));
+
+    const confirmPromise = ctrl.confirmProposal();
+    await ctrl.triggerEmergencyStop("STOP mientras petición sigue en vuelo");
+    resolveSlowFetch();
+    const res = await confirmPromise;
+
+    assert(res.ignoredAfterStop === true, "Debió marcar respuesta tardía como ignorada tras STOP");
+    assert(ctrl.getState().activeCommand === "DETENER", "Respuesta tardía NO debe sobreescribir DETENER");
+  });
+
   return results;
 }

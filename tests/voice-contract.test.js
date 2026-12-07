@@ -100,18 +100,23 @@ export async function runVoiceContractTests() {
   await test("Sinónimos naturales mapean correctamente al catálogo oficial", () => {
     const cases = [
       ["Avanza hacia adelante dos segundos", "ADELANTE", 1, 2000],
+      ["Avanza un poco", "ADELANTE", 1, 1500],
+      ["Ve para atrás", "ATRAS", 2, 1500],
       ["Retrocede en reversa", "ATRAS", 2, 1500],
       ["Dobla a la izquierda", "GIRAR_IZQUIERDA", 3, 1500],
+      ["Gira para la izquierda", "GIRAR_IZQUIERDA", 3, 1500],
       ["Gira a la derecha tres segundos", "GIRAR_DERECHA", 4, 3000],
       ["Mueve la cabina a la izquierda", "MOVER_IZQUIERDA", 5, 1500],
       ["Mueve la cabina a la derecha", "MOVER_DERECHA", 6, 1500],
       ["Levanta la pala", "SUBIR_BRAZO", 7, 1500],
       ["Baja el brazo", "BAJAR_BRAZO", 8, 1500],
+      ["Baja la cuchara", "BAJAR_BRAZO", 8, 1500],
       ["Prende la luz LED", "LUZ_LED", 9, 1500],
       ["Activa el sonido", "ACTIVAR_SONIDO", 10, 1500],
       ["Silencia la bocina", "DESACTIVAR_SONIDO", 11, 1500],
       ["Cambia velocidad en control remoto", "CONTROL_REMOTO", 12, 1500],
       ["Alto detente", "DETENER", 13, 0],
+      ["Detén todos los movimientos", "DETENER", 13, 0],
     ];
     for (const [phrase, expectedCode, expectedId, expectedMs] of cases) {
       const res = interpretPhraseLocally(phrase);

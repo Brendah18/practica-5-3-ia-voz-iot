@@ -17,6 +17,9 @@ import {
   isValidSecureHttpUrl,
 } from "./config.js";
 
+const SESSION_TOKEN_KEY = "voice_ai_5_3_token_v1";
+const SESSION_USER_KEY = "voice_ai_5_3_user_v1";
+
 export class IoTApiClient {
   constructor({ apiBaseUrl, vehicleId = 1, timeoutMs = VOICE_LIMITS.REST_TIMEOUT_MS, fetchImpl = null } = {}) {
     this.apiBaseUrl = String(apiBaseUrl || "").replace(/\/+$/, "");
@@ -29,6 +32,34 @@ export class IoTApiClient {
     this.token = null;
     this.session = null;
     this.catalog = [...OFFICIAL_CATALOG];
+    this._restoreSession();
+  }
+
+  _restoreSession() {
+    try {
+      const savedToken = window.sessionStorage?.getItem(SESSION_TOKEN_KEY);
+      const savedUser = window.sessionStorage?.getItem(SESSION_USER_KEY);
+      if (savedToken && savedUser) {
+        this.token = savedToken;
+        this.session = JSON.parse(savedUser);
+      }
+    } catch {
+      // sessionStorage no disponible
+    }
+  }
+
+  _persistSession() {
+    try {
+      if (this.token && this.session) {
+        window.sessionStorage?.setItem(SESSION_TOKEN_KEY, this.token);
+        window.sessionStorage?.setItem(SESSION_USER_KEY, JSON.stringify(this.session));
+      } else {
+        window.sessionStorage?.removeItem(SESSION_TOKEN_KEY);
+        window.sessionStorage?.removeItem(SESSION_USER_KEY);
+      }
+    } catch {
+      // ignorar
+    }
   }
 
   setRuntime({ apiBaseUrl, vehicleId }) {
@@ -158,9 +189,11 @@ export class IoTApiClient {
           codigo: Number(item.codigo ?? item.id_comando),
           nombre,
           etiqueta: ref?.etiqueta || `${String(item.id_comando).padStart(2, "0")} · ${nombre}`,
+          icono: ref?.icono || "🎛️",
           categoria: ref?.categoria || "CATALOGO",
           discreto: ref ? Boolean(ref.discreto) : [9, 10, 11, 12, 13].includes(Number(item.id_comando)),
           ejemplo: ref?.ejemplo || String(item.descripcion || nombre),
+          decir: ref?.decir || ref?.ejemplo || nombre,
         });
       });
 
@@ -200,6 +233,7 @@ export class IoTApiClient {
       vehiculos_asignados: res.data.vehiculos_asignados || [this.vehicleId],
       expira_en_segundos: res.data.expira_en_segundos || 28800,
     };
+    this._persistSession();
     return { session: this.getSession(), latencyMs: res.latencyMs };
   }
 
@@ -221,6 +255,7 @@ export class IoTApiClient {
       vehiculos_asignados: [this.vehicleId],
       expira_en_segundos: 300,
     };
+    this._persistSession();
     return { session: this.getSession(), latencyMs: res.latencyMs };
   }
 
@@ -235,6 +270,7 @@ export class IoTApiClient {
     } finally {
       this.token = null;
       this.session = null;
+      this._persistSession();
     }
   }
 

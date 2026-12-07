@@ -2,19 +2,33 @@
  * @file command-controller.js
  * Máquina de estados determinista de seguridad para control por voz IA (Práctica 5.3).
  *
+ * ESTADOS EXPLÍCITOS (Punto 6.1):
+ *   DESARMADO | GRABANDO | INTERPRETANDO | PROPUESTA | CONFIRMADO | ERROR
+ *
  * REGLAS DE SEGURIDAD INQUEBRANTABLES:
- * 1. Inicia SIEMPRE desarmado (`armed = false`) y en modo `LOCAL` (simulación).
- * 2. La IA SOLO PROPONE: ninguna propuesta se ejecuta hasta recibir confirmación explícita humana.
- * 3. Cada propuesta tiene vigencia limitada (`proposalTtlMs = 20000 ms`); si vence, se rechaza.
- * 4. Solo puede existir UN movimiento activo a la vez; las acciones continuas respetan `duracion_ms`
- *    acotada y luego solicitan `DETENER` automáticamente.
- * 5. `DETENER` prioritario (`id_comando = 13`) es DIRECTO y 100 % INDEPENDIENTE de la IA.
- * 6. Ante fallo HTTP, desconexión WSS, error grave o pestaña oculta: desarma inmediatamente,
- *    cancela propuestas/temporizadores y solicita STOP si hay canal disponible.
- * 7. NUNCA encola ni reenvía comandos automáticamente tras reconectar.
+ * 1. Inicia SIEMPRE en estado `DESARMADO` y modo `LOCAL` (simulación).
+ * 2. La IA SOLO PROPONE: ninguna propuesta se ejecuta sin confirmación explícita humana.
+ * 3. Cada propuesta tiene vigencia limitada (`proposalTtlMs = 20000 ms`); si vence, se invalida.
+ * 4. Al cambiar de modo (LOCAL <-> REAL) se cancelan propuestas pendientes y se desarma (Punto 6.3).
+ * 5. Solo existe UN movimiento activo a la vez; las acciones continuas respetan `duracion_ms`
+ *    acotada y luego solicitan `DETENER`.
+ * 6. `DETENER` prioritario (`id_comando = 13`) es DIRECTO y 100 % INDEPENDIENTE de la IA.
+ *    Tras STOP se ignoran respuestas HTTP tardías en vuelo mediante `_stopEpoch` (Punto 7.5).
+ * 7. Ante fallo HTTP, error IA / 429 / timeout / JSON inválido, pérdida WSS o pestaña oculta:
+ *    invalida propuestas, pasa a ERROR/DESARMADO y solicita STOP si REST sigue disponible (Punto 6.2).
+ * 8. NUNCA encola ni reenvía comandos automáticamente tras reconectar.
  */
 
 import { OFFICIAL_CATALOG, VOICE_LIMITS, getCommandByCode } from "./config.js";
+
+const VALID_WORKFLOW_STATES = new Set([
+  "DESARMADO",
+  "GRABANDO",
+  "INTERPRETANDO",
+  "PROPUESTA",
+  "CONFIRMADO",
+  "ERROR",
+]);
 
 export class VoiceCommandController {
   constructor({
@@ -38,6 +52,7 @@ export class VoiceCommandController {
 
     this.mode = "LOCAL"; // "LOCAL" | "REAL"
     this.armed = false;
+    this.workflowState = "DESARMADO";
     this.apiOnline = false;
     this.wsOnline = false;
     this.hasSession = false;
@@ -50,6 +65,7 @@ export class VoiceCommandController {
     this.lastHttpResult = null;
     this.lastDisarmReason = "";
 
+    this._stopEpoch = 0;
     this._pulseTimer = null;
     this._expiryTimer = null;
   }
@@ -62,6 +78,7 @@ export class VoiceCommandController {
     return {
       mode: this.mode,
       armed: this.armed,
+      workflowState: this.workflowState,
       apiOnline: this.apiOnline,
       wsOnline: this.wsOnline,
       hasSession: this.hasSession,
@@ -83,30 +100,38 @@ export class VoiceCommandController {
     }
   }
 
+  setWorkflowState(nextState) {
+    if (!VALID_WORKFLOW_STATES.has(nextState)) return;
+    this.workflowState = nextState;
+    this._emit();
+  }
+
   updateConnectivity({ apiOnline, wsOnline, hasSession }) {
     const prevWs = this.wsOnline;
     if (typeof apiOnline === "boolean") this.apiOnline = apiOnline;
     if (typeof wsOnline === "boolean") this.wsOnline = wsOnline;
     if (typeof hasSession === "boolean") this.hasSession = hasSession;
 
-    // Si está armado en modo REAL y cae API, WSS o sesión -> desarme inmediato sin reenvío
     if (this.mode === "REAL" && this.armed) {
       if (!this.apiOnline) {
-        this.disarm("API principal fuera de línea", false);
+        this.disarm("API principal fuera de línea", false, "ERROR");
         return;
       }
       if (!this.wsOnline && prevWs) {
-        this.disarm("Canal WSS desconectado", this.apiOnline);
+        this.disarm("Canal WSS desconectado", this.apiOnline, "ERROR");
         return;
       }
       if (!this.hasSession) {
-        this.disarm("Sesión cerrada o expirada", false);
+        this.disarm("Sesión cerrada o expirada", false, "DESARMADO");
         return;
       }
     }
     this._emit();
   }
 
+  /**
+   * Cambio de modo: cancela cualquier propuesta pendiente y desarma (Punto 6.3).
+   */
   setMode(nextMode) {
     const target = nextMode === "REAL" ? "REAL" : "LOCAL";
     if (target === "REAL" && (!this.apiOnline || !this.wsOnline || !this.hasSession)) {
@@ -115,10 +140,17 @@ export class VoiceCommandController {
       );
     }
     if (this.mode !== target) {
+      this._stopEpoch += 1;
       this._clearPulseTimer();
-      this.armed = false; // Siempre inicia desarmado al cambiar de modo
+      this._clearExpiryTimer();
+      this.pendingProposal = null;
+      this.armed = false;
+      this.workflowState = "DESARMADO";
+      this.activeCommand = "DETENER";
+      this.activeCommandId = 13;
+      this.activeUntilTs = null;
       this.mode = target;
-      this._log(`Modo cambiado a ${target} (inicia DESARMADO por seguridad).`, "info");
+      this._log(`Modo cambiado a ${target}: propuestas canceladas e inicio DESARMADO por seguridad.`, "info");
       this._emit();
     }
     return this.getState();
@@ -126,7 +158,7 @@ export class VoiceCommandController {
 
   setArmed(wantArmed) {
     if (!wantArmed) {
-      this.disarm("Desarmado manual por el operador", false);
+      this.disarm("Desarmado manual por el operador", false, "DESARMADO");
       return this.getState();
     }
     if (this.mode === "REAL") {
@@ -139,9 +171,19 @@ export class VoiceCommandController {
     }
     this.armed = true;
     this.lastDisarmReason = "";
+    this.workflowState = this.pendingProposal ? "PROPUESTA" : "DESARMADO";
     this._log(`Control ${this.mode} ARMADO. Las propuestas seguirán requiriendo confirmación explícita.`, "warn");
     this._emit();
     return this.getState();
+  }
+
+  /**
+   * Manejo seguro de fallo de IA, cuota 429, timeout o JSON inválido (Punto 6.2):
+   * invalida propuestas, desarma y pasa a estado ERROR (solicita STOP si venía en movimiento real).
+   */
+  handleAiError(reason) {
+    const wasMovingReal = this.mode === "REAL" && this.activeCommand !== "DETENER" && this.apiOnline;
+    this.disarm(reason || "Error de interpretación IA", wasMovingReal, "ERROR");
   }
 
   /**
@@ -152,6 +194,7 @@ export class VoiceCommandController {
 
     if (!validatedProposal || validatedProposal.valido !== true) {
       this.pendingProposal = null;
+      this.workflowState = this.armed ? "ERROR" : "DESARMADO";
       const reason = validatedProposal?.motivo || "Propuesta inválida rechazada.";
       this._log(`Propuesta rechazada: ${reason}`, "warn");
       this._emit();
@@ -161,6 +204,7 @@ export class VoiceCommandController {
     const catalogEntry = getCommandByCode(validatedProposal.codigo, this.catalog);
     if (!catalogEntry) {
       this.pendingProposal = null;
+      this.workflowState = "ERROR";
       this._log(`Propuesta descartada: código '${validatedProposal.codigo}' no está en el catálogo activo.`, "error");
       this._emit();
       return null;
@@ -171,15 +215,20 @@ export class VoiceCommandController {
       ...validatedProposal,
       id_comando: catalogEntry.id_comando,
       etiqueta: catalogEntry.etiqueta,
+      icono: catalogEntry.icono || "🎛️",
       discreto: Boolean(catalogEntry.discreto),
       createdAt: now,
       expiresAt: now + this.proposalTtlMs,
     };
+    this.workflowState = "PROPUESTA";
 
     this._expiryTimer = this._setTimer(() => {
       if (this.pendingProposal && this._now() >= this.pendingProposal.expiresAt) {
         const expiredCode = this.pendingProposal.codigo;
         this.pendingProposal = null;
+        if (this.workflowState === "PROPUESTA") {
+          this.workflowState = "DESARMADO";
+        }
         this._log(`Propuesta '${expiredCode}' venció sin confirmación (${Math.round(this.proposalTtlMs / 1000)} s).`, "warn");
         this._emit();
       }
@@ -198,13 +247,16 @@ export class VoiceCommandController {
     if (!this.pendingProposal) return false;
     const prev = this.pendingProposal.codigo;
     this.pendingProposal = null;
+    if (this.workflowState === "PROPUESTA") {
+      this.workflowState = "DESARMADO";
+    }
     this._log(`Propuesta '${prev}' descartada (${reason}).`, "info");
     this._emit();
     return true;
   }
 
   /**
-   * Confirmación humana explícita de la propuesta vigente.
+   * Confirmación humana explícita de la propuesta vigente (una sola orden por confirmación).
    */
   async confirmProposal() {
     if (!this.pendingProposal) {
@@ -215,6 +267,7 @@ export class VoiceCommandController {
     if (now > this.pendingProposal.expiresAt) {
       this.pendingProposal = null;
       this._clearExpiryTimer();
+      this.workflowState = "ERROR";
       this._emit();
       throw new Error("La propuesta expiró por seguridad. Graba una nueva instrucción.");
     }
@@ -231,18 +284,18 @@ export class VoiceCommandController {
     this.pendingProposal = null;
     this._clearExpiryTimer();
 
-    // Si la propuesta fue DETENER, delega a la ruta directa prioritaria
     if (proposal.codigo === "DETENER" || proposal.id_comando === 13) {
       return this.triggerEmergencyStop("Confirmación explícita de propuesta DETENER");
     }
 
-    // Garantía de un único movimiento activo
     this._clearPulseTimer();
+    const reqEpoch = this._stopEpoch;
 
     if (this.mode === "LOCAL") {
       this.activeCommand = proposal.codigo;
       this.activeCommandId = proposal.id_comando;
       this.activeUntilTs = proposal.discreto ? null : this._now() + proposal.duracion_ms;
+      this.workflowState = "CONFIRMADO";
       this.lastHttpResult = {
         simulated: true,
         accepted: true,
@@ -261,6 +314,7 @@ export class VoiceCommandController {
 
       if (!proposal.discreto && proposal.duracion_ms > 0) {
         this._pulseTimer = this._setTimer(() => {
+          if (this._stopEpoch !== reqEpoch) return;
           this.activeCommand = "DETENER";
           this.activeCommandId = 13;
           this.activeUntilTs = null;
@@ -271,9 +325,8 @@ export class VoiceCommandController {
       return this.lastHttpResult;
     }
 
-    // MODO REAL: verifica nuevamente precondiciones estrictas
     if (!this.apiOnline || !this.wsOnline || !this.hasSession) {
-      this.disarm("Canal real no disponible al confirmar", false);
+      this.disarm("Canal real no disponible al confirmar", false, "ERROR");
       throw new Error("Canal API/WSS no disponible. Sistema desarmado; no se reenviará automáticamente.");
     }
 
@@ -289,9 +342,19 @@ export class VoiceCommandController {
         propuesta_id: proposal.propuesta_id,
       });
 
+      // Punto 7.5: si ocurrió STOP o desarme mientras la solicitud viajaba, ignorar respuesta tardía
+      if (this._stopEpoch !== reqEpoch) {
+        this._log(
+          `[SEGURIDAD] Respuesta HTTP tardía de ${proposal.codigo} ignorada tras DETENER/desarme.`,
+          "warn"
+        );
+        return { ignoredAfterStop: true, accepted: false, codigo: proposal.codigo };
+      }
+
       this.activeCommand = proposal.codigo;
       this.activeCommandId = proposal.id_comando;
       this.activeUntilTs = proposal.discreto ? null : this._now() + proposal.duracion_ms;
+      this.workflowState = "CONFIRMADO";
       this.lastHttpResult = {
         simulated: false,
         accepted: true,
@@ -308,9 +371,9 @@ export class VoiceCommandController {
         "success"
       );
 
-      // Para movimientos continuos (01..08), respeta la duración simulada acotada y luego envía STOP
       if (!proposal.discreto && proposal.duracion_ms > 0) {
         this._pulseTimer = this._setTimer(() => {
+          if (this._stopEpoch !== reqEpoch) return;
           if (this.mode === "REAL" && this.armed && this.apiOnline) {
             this._sendStopQuietly(`Fin de duración acotada (${proposal.duracion_ms} ms)`).catch(() => {});
           }
@@ -319,6 +382,9 @@ export class VoiceCommandController {
 
       return this.lastHttpResult;
     } catch (err) {
+      if (this._stopEpoch !== reqEpoch) {
+        return { ignoredAfterStop: true, accepted: false, codigo: proposal.codigo };
+      }
       this.lastHttpResult = {
         simulated: false,
         accepted: false,
@@ -328,8 +394,7 @@ export class VoiceCommandController {
         timestamp: new Date(this._now()).toISOString(),
         detail: err?.message || "Error HTTP al enviar comando",
       };
-      // Ante fallo HTTP: desarmar y solicitar STOP si hay canal disponible, sin reintentar comando original
-      this.disarm(`Fallo HTTP (${this.lastHttpResult.detail})`, this.apiOnline);
+      this.disarm(`Fallo HTTP (${this.lastHttpResult.detail})`, this.apiOnline, "ERROR");
       throw err;
     } finally {
       this.inFlight = false;
@@ -339,15 +404,17 @@ export class VoiceCommandController {
 
   /**
    * STOP DIRECTO PRIORITARIO — 100 % INDEPENDIENTE DE LA IA.
-   * Funciona incluso si Gemini/Groq/servicio auxiliar están caídos o en 429.
+   * Incrementa `_stopEpoch` para descartar cualquier respuesta HTTP tardía en vuelo.
    */
   async triggerEmergencyStop(reason = "Botón DETENER prioritario (sin IA)") {
+    this._stopEpoch += 1;
     this._clearPulseTimer();
     this._clearExpiryTimer();
     this.pendingProposal = null;
     this.activeCommand = "DETENER";
     this.activeCommandId = 13;
     this.activeUntilTs = null;
+    this.workflowState = this.armed ? "CONFIRMADO" : "DESARMADO";
 
     if (this.mode === "LOCAL") {
       this.lastHttpResult = {
@@ -367,6 +434,7 @@ export class VoiceCommandController {
 
     if (!this.apiOnline) {
       this.armed = false;
+      this.workflowState = "ERROR";
       this.lastDisarmReason = `STOP sin canal API (${reason})`;
       this._log(`[STOP] API fuera de línea: sistema desarmado. (Sin watchdog físico en hardware).`, "danger");
       this._emit();
@@ -404,6 +472,7 @@ export class VoiceCommandController {
       return this.lastHttpResult;
     } catch (err) {
       this.armed = false;
+      this.workflowState = "ERROR";
       this.lastDisarmReason = `Error enviando STOP: ${err?.message || "desconocido"}`;
       this._log(`[ERROR STOP] ${this.lastDisarmReason} — sistema desarmado.`, "danger");
       this._emit();
@@ -412,22 +481,24 @@ export class VoiceCommandController {
   }
 
   /**
-   * Desarme automático por seguridad (fallo, desconexión, pestaña oculta o cierre).
+   * Desarme automático por seguridad (fallo, desconexión, error IA, pestaña oculta o cierre).
    * Nunca guarda ni reenvía comandos pendientes tras reconectar.
    */
-  disarm(reason, requestStopIfChannelAvailable = true) {
+  disarm(reason, requestStopIfChannelAvailable = true, nextState = "DESARMADO") {
     const wasArmed = this.armed;
     const wasMoving = this.activeCommand !== "DETENER";
+    this._stopEpoch += 1;
     this._clearPulseTimer();
     this._clearExpiryTimer();
     this.pendingProposal = null;
     this.armed = false;
+    this.workflowState = VALID_WORKFLOW_STATES.has(nextState) ? nextState : "DESARMADO";
     this.activeCommand = "DETENER";
     this.activeCommandId = 13;
     this.activeUntilTs = null;
     this.lastDisarmReason = reason;
 
-    if (wasArmed || wasMoving) {
+    if (wasArmed || wasMoving || nextState === "ERROR") {
       this._log(`[DESARMADO] ${reason}. Cola de reenvío: VACÍA (0 comandos reenviados).`, "warn");
     }
 

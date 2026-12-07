@@ -47,7 +47,7 @@ const NEGATION_REGEXES = [
 ];
 
 const AMBIGUOUS_REGEXES = [
-  /\b(?:haz\s+algo|algo\s+bonito|lo\s+que\s+quieras|como\s+tu\s+quieras|por\s+ahi|para\s+alla|hacia\s+alla|un\s+poco|cualquier\s+cosa)\b/,
+  /\b(?:haz\s+algo|algo\s+bonito|lo\s+que\s+quieras|como\s+tu\s+quieras|por\s+ahi|para\s+alla|hacia\s+alla|cualquier\s+cosa)\b/,
   /\b(?:que\s+hora|como\s+estas|quien\s+eres|que\s+puedes\s+hacer|cuenta\s+un\s+chiste)\b/,
 ];
 
@@ -57,19 +57,19 @@ const MULTI_REGEXES = [
 ];
 
 const INTENT_RULES = [
-  ["ADELANTE", /\b(?:adelante|avanza|avanzar|frente|hacia\s+adelante|pa\s*delante)\b/],
-  ["ATRAS", /\b(?:atras|retrocede|retroceder|reversa|hacia\s+atras|pa\s*tras)\b/],
-  ["GIRAR_IZQUIERDA", /\b(?:gira|girar|dobla|doblar|vuelta|voltea|voltear)\b.*\bizquierda\b|\bizquierda\b.*\b(?:gira|girar|dobla|vuelta)\b/],
-  ["GIRAR_DERECHA", /\b(?:gira|girar|dobla|doblar|vuelta|voltea|voltear)\b.*\bderecha\b|\bderecha\b.*\b(?:gira|girar|dobla|vuelta)\b/],
+  ["ADELANTE", /\b(?:adelante|avanza|avanzar|frente|hacia\s+adelante|para\s+adelante|pa\s*delante)\b/],
+  ["ATRAS", /\b(?:atras|retrocede|retroceder|reversa|hacia\s+atras|para\s+atras|pa\s*tras)\b/],
+  ["GIRAR_IZQUIERDA", /\b(?:gira|girar|dobla|doblar|vuelta|voltea|voltear)\b.*\bizquierda\b|\bizquierda\b.*\b(?:gira|girar|dobla|vuelta)\b|^(?:a\s+la\s+|hacia\s+la\s+|para\s+la\s+)?izquierda(?:\s+por\s+favor)?$/],
+  ["GIRAR_DERECHA", /\b(?:gira|girar|dobla|doblar|vuelta|voltea|voltear)\b.*\bderecha\b|\bderecha\b.*\b(?:gira|girar|dobla|vuelta)\b|^(?:a\s+la\s+|hacia\s+la\s+|para\s+la\s+)?derecha(?:\s+por\s+favor)?$/],
   ["MOVER_IZQUIERDA", /\b(?:mueve|mover|cabina|torreta|desplaza|desplazar)\b.*\bizquierda\b|\bizquierda\b.*\b(?:cabina|torreta)\b/],
   ["MOVER_DERECHA", /\b(?:mueve|mover|cabina|torreta|desplaza|desplazar)\b.*\bderecha\b|\bderecha\b.*\b(?:cabina|torreta)\b/],
-  ["SUBIR_BRAZO", /\b(?:sube|subir|levanta|levantar|eleva|elevar|arriba)\b.*\b(?:brazo|pala|palanca|grua)\b|\b(?:brazo|pala|palanca)\b.*\b(?:arriba|sube|subir)\b/],
-  ["BAJAR_BRAZO", /\b(?:baja|bajar|desciende|descender|abajo)\b.*\b(?:brazo|pala|palanca|grua)\b|\b(?:brazo|pala|palanca)\b.*\b(?:abajo|baja|bajar)\b/],
+  ["SUBIR_BRAZO", /\b(?:sube|subir|levanta|levantar|eleva|elevar|arriba)\b.*\b(?:brazo|pala|cuchara|palanca|grua)\b|\b(?:brazo|pala|cuchara|palanca)\b.*\b(?:arriba|sube|subir)\b/],
+  ["BAJAR_BRAZO", /\b(?:baja|bajar|desciende|descender|abajo)\b.*\b(?:brazo|pala|cuchara|palanca|grua)\b|\b(?:brazo|pala|cuchara|palanca)\b.*\b(?:abajo|baja|bajar)\b/],
   ["LUZ_LED", /\b(?:luz|luces|led|faro|faros|iluminacion)\b/],
   ["ACTIVAR_SONIDO", /\b(?:activa|activar|enciende|encender|prende|prender|pon|poner)\b.*\b(?:sonido|audio|bocina|claxon|musica)\b|\bsonido\s+(?:on|encendido|activado)\b/],
   ["DESACTIVAR_SONIDO", /\b(?:desactiva|desactivar|apaga|apagar|quita|quitar|calla|silencia|silenciar|mutea|mutear)\b.*\b(?:sonido|audio|bocina|claxon|musica)?\b|\bsonido\s+(?:off|apagado|desactivado)\b/],
   ["CONTROL_REMOTO", /\b(?:control\s+remoto|velocidad|modo\s+remoto|cambia\w*\s+velocidad)\b/],
-  ["DETENER", /\b(?:detente|detener|deten|para|parar|pare|alto|stop|frena|frenar|quieto)\b/],
+  ["DETENER", /\b(?:detente|detener|deten|parada\s+general|parar|pare|alto|stop|frena|frenar|quieto)\b|\bpara(?!\s+(?:adelante|atras|arriba|abajo|la\b|el\b|alla|aca|frente|izquierda|derecha))\b/],
 ];
 
 const WORD_NUMBERS = {
@@ -251,7 +251,10 @@ export function interpretPhraseLocally(phrase, catalog = OFFICIAL_CATALOG) {
   if (/\b(?:gira|girar|dobla|doblar|vuelta)\b/.test(norm) && !/\b(?:izquierda|derecha)\b/.test(norm)) {
     return reject("Rechazado (local): orden ambigua, indica izquierda o derecha.");
   }
-  if (/\b(?:brazo|pala|palanca)\b/.test(norm) && !/\b(?:sube|subir|levanta|levantar|eleva|arriba|baja|bajar|desciende|abajo)\b/.test(norm)) {
+  if (/\b(?:mueve|mover|muevete|cabina|torreta)\b/.test(norm) && !/\b(?:izquierda|derecha|adelante|atras|brazo|pala|cuchara)\b/.test(norm)) {
+    return reject("Rechazado (local): orden ambigua, especifica hacia dónde mover.");
+  }
+  if (/\b(?:brazo|pala|cuchara|palanca)\b/.test(norm) && !/\b(?:sube|subir|levanta|levantar|eleva|arriba|baja|bajar|desciende|abajo)\b/.test(norm)) {
     return reject("Rechazado (local): orden ambigua, indica subir o bajar el brazo.");
   }
   if (/\b(?:sonido|audio|bocina)\b/.test(norm) && !/\b(?:activa|activar|enciende|prende|on|desactiva|desactivar|apaga|quita|silencia|off)\b/.test(norm)) {

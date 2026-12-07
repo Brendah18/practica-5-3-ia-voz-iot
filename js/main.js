@@ -10,13 +10,13 @@ import {
   VOICE_LIMITS,
   loadRuntimeConfig,
   saveRuntimeConfig,
-} from "./config.js?v=5.3.3";
-import { AudioManager } from "./audio-manager.js?v=5.3.3";
-import { VoiceAIClient, interpretPhraseLocally } from "./ai-client.js?v=5.3.3";
-import { VoiceCommandController } from "./command-controller.js?v=5.3.3";
-import { IoTApiClient } from "./api-client.js?v=5.3.3";
-import { IoTWebSocketClient } from "./ws-client.js?v=5.3.3";
-import { VoiceUI } from "./ui.js?v=5.3.3";
+} from "./config.js?v=5.3.4";
+import { AudioManager } from "./audio-manager.js?v=5.3.4";
+import { VoiceAIClient, interpretPhraseLocally } from "./ai-client.js?v=5.3.4";
+import { VoiceCommandController } from "./command-controller.js?v=5.3.4";
+import { IoTApiClient } from "./api-client.js?v=5.3.4";
+import { IoTWebSocketClient } from "./ws-client.js?v=5.3.4";
+import { VoiceUI } from "./ui.js?v=5.3.4";
 
 function bootstrap() {
   const ui = new VoiceUI();
@@ -25,6 +25,7 @@ function bootstrap() {
 
   let manualVoiceToken = "";
   let lastAiHealth = { online: false, providers: {} };
+  let userPickedProvider = false;
   let activeRecordingPromise = null;
   let lastProposalRendered = null;
 
@@ -80,13 +81,18 @@ function bootstrap() {
     maxDurationMs: VOICE_LIMITS.MAX_RECORDING_MS,
     maxBytes: VOICE_LIMITS.MAX_AUDIO_BYTES,
     onProgress: (prog) => ui.updateRecordingProgress(prog),
-    onStateChange: (recState) => ui.updateRecordingState(recState),
+    onStateChange: (recState) => {
+      ui.updateRecordingState(recState);
+      if (recState.recording) {
+        controller.setWorkflowState("GRABANDO");
+      }
+    },
   });
 
   const getEffectiveBearerToken = () => apiClient.getAuthToken() || manualVoiceToken || "";
 
   async function refreshAllHealth() {
-    const selectedProvider = ui.providerSelect?.value || "gemini";
+    let selectedProvider = ui.providerSelect?.value || "groq";
     const [apiHealth, rdsHealth, aiHealth] = await Promise.all([
       apiClient.checkApiHealth(),
       apiClient.checkRdsHealth(),
@@ -94,6 +100,19 @@ function bootstrap() {
     ]);
 
     lastAiHealth = aiHealth;
+
+    // Auto-seleccionar el proveedor configurado en el servidor si el usuario aún no lo cambió manualmente
+    if (aiHealth.online && !userPickedProvider && ui.providerSelect) {
+      const currentOk = Boolean(aiHealth.providers?.[selectedProvider]?.configurado);
+      if (!currentOk) {
+        const alt = selectedProvider === "groq" ? "gemini" : "groq";
+        if (aiHealth.providers?.[alt]?.configurado) {
+          ui.providerSelect.value = alt;
+          selectedProvider = alt;
+        }
+      }
+    }
+
     ui.updateApiIndicator(apiHealth);
     ui.updateRdsIndicator(rdsHealth);
     ui.updateAiIndicator(aiHealth, selectedProvider);
@@ -107,7 +126,7 @@ function bootstrap() {
       try {
         const { catalog } = await apiClient.fetchCatalog(runtime.VEHICLE_ID);
         controller.setCatalog(catalog);
-        ui.renderCatalogTable(catalog);
+        ui.renderVoiceGuide(catalog);
       } catch {
         // Conserva catálogo oficial verificado si la sincronización remota falla
       }
@@ -120,10 +139,11 @@ function bootstrap() {
   }
 
   async function submitAudioToAI({ blob, filename, mimeType, durationMs }) {
-    const provider = ui.providerSelect?.value || "gemini";
+    const provider = ui.providerSelect?.value || "groq";
     const token = getEffectiveBearerToken();
     const kb = (blob.size / 1024).toFixed(1);
 
+    controller.setWorkflowState("INTERPRETANDO");
     ui.appendConsole(
       `Audio listo (${durationMs ? `${(durationMs / 1000).toFixed(1)} s · ` : ""}${kb} KB · ${mimeType || "audio"}). Enviando a POST /voice/interpret...`,
       "info"
@@ -131,12 +151,12 @@ function bootstrap() {
     ui.updateRecordingState({
       recording: false,
       mimeType: mimeType || "audio",
-      statusText: `Analizando con ${provider.toUpperCase()}...`,
+      statusText: `Interpretando con ${provider.toUpperCase()}...`,
     });
 
     if (!token) {
       throw new Error(
-        "Se requiere token Bearer para POST /voice/interpret. Inicia sesión arriba (o configura tu token auxiliar)."
+        "Se requiere token Bearer para POST /voice/interpret. Inicia sesión a la derecha (o configura tu token auxiliar)."
       );
     }
 
@@ -175,7 +195,7 @@ function bootstrap() {
       return;
     }
 
-    const provider = ui.providerSelect?.value || "gemini";
+    const provider = ui.providerSelect?.value || "groq";
     const selectedDeviceId = ui.micSelect?.value || "";
 
     ui.appendConsole(`Iniciando captura explícita de voz (máx. 8 s / 2 MB · proveedor ${provider})...`, "info");
@@ -188,6 +208,7 @@ function bootstrap() {
       activeRecordingPromise = null;
 
       if (!clip || clip.cancelled) {
+        controller.setWorkflowState(controller.getState().armed ? "CONFIRMADO" : "DESARMADO");
         ui.appendConsole("Grabación cancelada. Pistas de micrófono liberadas.", "warn");
         return;
       }
@@ -202,11 +223,12 @@ function bootstrap() {
       activeRecordingPromise = null;
       const statusTag = err?.status ? ` (HTTP ${err.status})` : "";
       const retryNote = err?.retryAfter ? ` · Reintenta en ~${err.retryAfter} s` : "";
-      ui.appendConsole(
-        `Error de voz/IA${statusTag}: ${err?.message || "Fallo inesperado"}${retryNote}`,
-        "error",
-        err?.latencyMs ?? null
-      );
+      const msg = `Error de voz/IA${statusTag}: ${err?.message || "Fallo inesperado"}${retryNote}`;
+      ui.appendConsole(msg, "error", err?.latencyMs ?? null);
+      // Punto 6.2: ante error IA, 429, timeout o JSON inválido -> invalidar propuesta y desarmar
+      controller.handleAiError(msg);
+      lastProposalRendered = null;
+      ui.renderProposal(null);
       if (err?.status === 429) {
         ui.updateAiIndicator({ online: true, providers: {}, latencyMs: err.latencyMs || 0 }, provider);
       }
@@ -219,6 +241,7 @@ function bootstrap() {
     if (!file) return;
     if (file.size > VOICE_LIMITS.MAX_AUDIO_BYTES) {
       ui.appendConsole("Archivo rechazado: supera el límite máximo de 2 MB.", "error");
+      controller.handleAiError("Archivo de audio excede 2 MB");
       return;
     }
     try {
@@ -230,11 +253,11 @@ function bootstrap() {
       });
     } catch (err) {
       const statusTag = err?.status ? ` (HTTP ${err.status})` : "";
-      ui.appendConsole(
-        `Error analizando clip${statusTag}: ${err?.message || "Fallo inesperado"}`,
-        "error",
-        err?.latencyMs ?? null
-      );
+      const msg = `Error analizando clip${statusTag}: ${err?.message || "Fallo inesperado"}`;
+      ui.appendConsole(msg, "error", err?.latencyMs ?? null);
+      controller.handleAiError(msg);
+      lastProposalRendered = null;
+      ui.renderProposal(null);
     } finally {
       ui.updateRecordingState({ recording: false });
       if (ui.inputAudioFile) ui.inputAudioFile.value = "";
@@ -269,7 +292,7 @@ function bootstrap() {
     await controller.triggerEmergencyStop(reason);
   }
 
-  // --- Eventos de controles de voz y propuestas ---
+  // --- Eventos de voz y propuestas ---
   ui.btnRecordToggle?.addEventListener("click", () => handleRecordToggle());
   ui.btnRecordCancel?.addEventListener("click", () => {
     audioManager.cancelRecording();
@@ -281,7 +304,9 @@ function bootstrap() {
     if (file) handleAudioFileUpload(file);
   });
   navigator.mediaDevices?.addEventListener?.("devicechange", () => refreshMicDevices());
+
   ui.providerSelect?.addEventListener("change", () => {
+    userPickedProvider = true;
     ui.updateAiIndicator(lastAiHealth, ui.providerSelect.value);
     ui.appendConsole(`Proveedor IA seleccionado: ${ui.providerSelect.value.toUpperCase()}.`, "info");
   });
@@ -297,6 +322,15 @@ function bootstrap() {
     const btn = ev.target.closest("[data-phrase]");
     if (!btn) return;
     const phrase = btn.getAttribute("data-phrase") || "";
+    if (ui.localPhraseInput) ui.localPhraseInput.value = phrase;
+    handleLocalPhraseTest(phrase);
+  });
+
+  // Clic en cualquier tarjeta de la Guía Visual de los 13 Movimientos
+  ui.voiceGuideGrid?.addEventListener("click", (ev) => {
+    const tile = ev.target.closest("[data-phrase]");
+    if (!tile) return;
+    const phrase = tile.getAttribute("data-phrase") || "";
     if (ui.localPhraseInput) ui.localPhraseInput.value = phrase;
     handleLocalPhraseTest(phrase);
   });
@@ -378,7 +412,7 @@ function bootstrap() {
     ui.updateSession(apiClient.getSession(), Boolean(manualVoiceToken));
     ui.appendConsole(
       manualVoiceToken
-        ? "Token Bearer auxiliar cargado en memoria (no se guarda en localStorage)."
+        ? "Token Bearer auxiliar cargado en memoria (no persiste al cerrar pestaña)."
         : "Token Bearer auxiliar borrado de memoria.",
       "info"
     );
@@ -460,7 +494,7 @@ function bootstrap() {
     }
   });
 
-  // Reloj de vigencia de propuesta (1 s)
+  // Reloj de vigencia de propuesta
   window.setInterval(() => {
     const st = controller.getState();
     if (st.pendingProposal) {
@@ -468,8 +502,13 @@ function bootstrap() {
     }
   }, 500);
 
-  // Estado inicial limpio
-  ui.updateSession(null, false);
+  // Restaurar sesión previa de la misma pestaña si existe en sessionStorage
+  const restoredSession = apiClient.getSession();
+  if (restoredSession && apiClient.getAuthToken()) {
+    wsClient.setToken(apiClient.getAuthToken());
+    controller.updateConnectivity({ hasSession: true });
+  }
+  ui.updateSession(restoredSession, false);
   ui.updateControllerState(controller.getState());
   ui.appendConsole(
     "Práctica 5.3 iniciada en SIMULACIÓN LOCAL y DESARMADO. Hardware desconectado; la validación concluye en WSS.",

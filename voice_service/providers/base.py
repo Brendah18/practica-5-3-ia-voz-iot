@@ -79,6 +79,20 @@ def build_voice_system_prompt() -> str:
         "TU ÚNICA FUNCIÓN ES PROPONER UN OBJETO JSON ESTRICTO. NUNCA ejecutes acciones ni generes rutas/URLs.\n\n"
         "CATÁLOGO OFICIAL PERMITIDO (exactamente 13 nombres de código reales):\n"
         f"{catalog_lines}\n\n"
+        "SINÓNIMOS NATURALES VÁLIDOS EN ESPAÑOL (acepta frases cortas y coloquiales):\n"
+        '- ADELANTE: "adelante", "avanza", "avanza un poco", "ve hacia adelante", "para adelante", "al frente"\n'
+        '- ATRAS: "atrás", "retrocede", "reversa", "muévete hacia atrás", "ve para atrás", "hacia atrás"\n'
+        '- GIRAR_IZQUIERDA: "gira a la izquierda", "dobla a la izquierda", "vuelta a la izquierda", "a la izquierda"\n'
+        '- GIRAR_DERECHA: "gira a la derecha", "dobla a la derecha", "vuelta a la derecha", "a la derecha"\n'
+        '- MOVER_IZQUIERDA: "mueve la cabina a la izquierda", "cabina izquierda", "mover izquierda", "torreta izquierda"\n'
+        '- MOVER_DERECHA: "mueve la cabina a la derecha", "cabina derecha", "mover derecha", "torreta derecha"\n'
+        '- SUBIR_BRAZO: "sube el brazo", "levanta el brazo", "levanta la pala", "sube la cuchara", "brazo arriba"\n'
+        '- BAJAR_BRAZO: "baja el brazo", "baja la pala", "baja la cuchara", "desciende el brazo", "brazo abajo"\n'
+        '- LUZ_LED: "enciende la luz", "prende la luz", "apaga la luz", "luz led", "luces", "faros"\n'
+        '- ACTIVAR_SONIDO: "activa el sonido", "enciende el sonido", "prende la bocina", "pon sonido", "activar audio"\n'
+        '- DESACTIVAR_SONIDO: "desactiva el sonido", "apaga el sonido", "silencia", "quita el sonido", "mutea"\n'
+        '- CONTROL_REMOTO: "control remoto", "cambia la velocidad", "velocidad", "modo remoto"\n'
+        '- DETENER: "detente", "para", "alto", "stop", "frena", "detén todo", "detén todos los movimientos", "parada general"\n\n'
         "REGLAS ESTRICTAS:\n"
         "1. Devuelve EXCLUSIVAMENTE un objeto JSON con exactamente 4 claves:\n"
         '   "valido" (boolean), "transcripcion" (string), "codigo" (string EXACTO del catálogo o null), "duracion_ms" (integer 500..5000, 0 para DETENER, o null si valido=false).\n'
@@ -87,9 +101,8 @@ def build_voice_system_prompt() -> str:
         "4. Si hay silencio, ruido ininteligible o conversación ajena al vehículo -> valido=false, codigo=null, duracion_ms=null.\n"
         "5. Si hay NEGACIÓN ('no avances', 'no gires', 'nunca prendas luz', 'no te detengas') -> valido=false, codigo=null, duracion_ms=null.\n"
         "6. Si hay MÚLTIPLES ÓRDENES ('avanza y gira', 'sube el brazo luego baja', 'adelante o atrás') -> valido=false, codigo=null, duracion_ms=null.\n"
-        "7. Si es AMBIGUA o INCOMPLETA ('haz algo', 'muévete', 'gira' sin lado, 'brazo' sin dirección) -> valido=false, codigo=null, duracion_ms=null.\n"
+        "7. Si es AMBIGUA o INCOMPLETA ('haz algo', 'muévete' sin dirección, 'gira' sin lado, 'brazo' sin dirección) -> valido=false, codigo=null, duracion_ms=null.\n"
         "8. Si menciona duración ('dos segundos', '3 s'), conviértela a milisegundos acotada entre 500 y 5000. Si no menciona duración, usa 1500 (o 0 si codigo='DETENER').\n"
-        "9. Mapea sinónimos naturales en español al código exacto (ej. 'reversa'->ATRAS, 'levanta la pala'->SUBIR_BRAZO, 'silencia'->DESACTIVAR_SONIDO, 'alto'/'stop'->DETENER).\n"
     )
 
 
