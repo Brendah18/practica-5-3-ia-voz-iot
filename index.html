@@ -11,18 +11,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=5.3.4" />
+  <link rel="stylesheet" href="./css/styles.css?v=5.3.5" />
 </head>
 <body class="d-flex flex-column min-vh-100">
-  <!-- ENCABEZADO COMPACTO CON INDICADORES REALES -->
+  <!-- ENCABEZADO LIMPIO CON INDICADORES REALES -->
   <header class="voice-header sticky-top py-2 px-3">
     <div class="container-fluid px-1 d-flex flex-wrap align-items-center justify-content-between gap-2">
       <div class="d-flex align-items-center gap-2">
         <span class="brand-badge" aria-hidden="true"><i class="bi bi-mic-fill"></i></span>
-        <div>
-          <h1 class="mb-0 brand-title">Laboratorio Voz IA · Práctica 5.3</h1>
-          <div class="small text-muted fw-bold" style="font-size: 0.72rem;">Groq / Gemini (Propuesta JSON) · 21 APIs AWS · WSS · Hardware desconectado</div>
-        </div>
+        <h1 class="mb-0 brand-title">Control por Voz IA ✨</h1>
       </div>
 
       <div class="d-flex flex-wrap align-items-center gap-1" role="status" aria-live="polite" aria-label="Indicadores reales del sistema">
@@ -39,14 +36,14 @@
   <!-- CONTENIDO PRINCIPAL BENTO SIN ESPACIOS VACÍOS -->
   <main class="container-fluid px-3 py-2 flex-grow-1 d-flex flex-column">
     <div class="row g-2 align-items-stretch flex-grow-1">
-      <!-- COLUMNA IZQUIERDA (7): SEGURIDAD + ESTUDIO DE VOZ + CAPAS 1-5 -->
+      <!-- COLUMNA IZQUIERDA (7): SEGURIDAD + ESTUDIO DE VOZ + PROPUESTA -->
       <div class="col-12 col-lg-7 d-flex flex-column gap-2">
         <!-- 1. BARRA DE CONTROL SEGURO Y STOP DIRECTO -->
         <section class="voice-card" aria-labelledby="title-safety">
           <div class="voice-card-header">
             <h2 id="title-safety" class="voice-card-title">
               <i class="bi bi-shield-lock-fill text-danger"></i>
-              Control Seguro y STOP Prioritario
+              Control Seguro
             </h2>
             <div class="d-flex flex-wrap align-items-center gap-1">
               <span class="small fw-bold text-muted me-1">Activo:</span>
@@ -79,7 +76,7 @@
               </div>
               <div class="col-6 col-md-4">
                 <button id="btn-emergency-stop" type="button" class="btn btn-stop-priority w-100" aria-label="Detener inmediatamente sin usar IA">
-                  <i class="bi bi-octagon-fill me-1"></i> DETENER (SIN IA)
+                  <i class="bi bi-octagon-fill me-1"></i> DETENER
                 </button>
               </div>
             </div>
@@ -101,15 +98,15 @@
           <div class="voice-card-header">
             <h2 id="title-mic" class="voice-card-title">
               <i class="bi bi-soundwave text-primary"></i>
-              Captura de Voz Explícita (Máx. 8 s · 2 MB)
+              Voz en Vivo
             </h2>
             <div class="d-flex flex-wrap align-items-center gap-1">
-              <label for="select-ai-provider" class="small fw-bold mb-0">IA:</label>
-              <select id="select-ai-provider" class="form-select form-select-sm fw-bold rounded-pill py-0" style="width: auto; font-size: 0.78rem;" aria-label="Seleccionar proveedor gratuito de IA">
-                <option value="groq" selected>Groq (Whisper + LLM JSON)</option>
-                <option value="gemini">Gemini (google-genai)</option>
+              <label for="select-ai-provider" class="small fw-bold mb-0">Motor:</label>
+              <select id="select-ai-provider" class="form-select form-select-sm fw-bold rounded-pill py-0" style="width: auto; font-size: 0.78rem;" aria-label="Seleccionar proveedor de IA">
+                <option value="groq" selected>Groq</option>
+                <option value="gemini">Gemini</option>
               </select>
-              <span id="ai-latency-badge" class="status-pill pill-neutral">Latencia: —</span>
+              <span id="ai-latency-badge" class="status-pill pill-neutral">—</span>
             </div>
           </div>
 
@@ -193,29 +190,27 @@
           </div>
         </section>
 
-        <!-- 3. CAPAS 1 A 5: TRANSCRIPCIÓN, JSON, CONFIRMACIÓN, HTTP Y WSS -->
+        <!-- 3. PROPUESTA Y CONFIRMACIÓN -->
         <section class="voice-card flex-grow-1 d-flex flex-column" aria-labelledby="title-proposal">
           <div class="voice-card-header">
             <h2 id="title-proposal" class="voice-card-title">
               <i class="bi bi-braces-asterisk text-primary"></i>
-              Trazabilidad en 5 Capas · Propuesta JSON → Confirmación → HTTP → WSS
+              Propuesta y Confirmación
             </h2>
             <span id="proposal-badge" class="status-pill pill-neutral">Sin propuesta</span>
           </div>
 
           <div class="voice-card-body d-flex flex-column gap-2 flex-grow-1 justify-content-between">
-            <!-- Capa 1 -->
             <div>
-              <div class="layer-label mb-1">Capa 1 · Transcripción literal reconocida</div>
+              <div class="layer-label mb-1">Transcripción</div>
               <div id="voice-transcript" class="transcript-box" aria-live="polite">
                 Sin transcripción todavía. Habla una frase de la Guía o toca una tarjeta para ensayar.
               </div>
             </div>
 
-            <!-- Capas 2 y 3 -->
             <div class="row g-2 align-items-stretch">
               <div class="col-12 col-md-6 d-flex flex-column">
-                <div class="layer-label mb-1">Capa 2 · Propuesta JSON estricta (ejecutado: false)</div>
+                <div class="layer-label mb-1">Propuesta JSON</div>
                 <pre id="proposal-json" class="proposal-json-box flex-grow-1" aria-live="polite">{
   "valido": false,
   "transcripcion": "",
@@ -226,10 +221,10 @@
 
               <div class="col-12 col-md-6 d-flex flex-column justify-content-between gap-2">
                 <div class="layer-card">
-                  <div class="layer-label">Capa 3 · Validación y vigencia</div>
+                  <div class="layer-label">Resumen</div>
                   <div class="mt-1" style="font-size: 0.8rem;">
-                    <div><strong>Código RDS:</strong> <span id="proposal-code" class="fw-bold text-primary">—</span></div>
-                    <div><strong>Duración:</strong> <span id="proposal-duration" class="fw-bold">—</span> · <strong>TTL:</strong> <span id="proposal-ttl" class="fw-bold text-danger">—</span></div>
+                    <div><strong>Código:</strong> <span id="proposal-code" class="fw-bold text-primary">—</span></div>
+                    <div><strong>Duración:</strong> <span id="proposal-duration" class="fw-bold">—</span> · <strong>Vigencia:</strong> <span id="proposal-ttl" class="fw-bold text-danger">—</span></div>
                     <div class="mt-1 text-muted" style="font-size: 0.74rem;" id="proposal-reason">—</div>
                   </div>
                 </div>
@@ -239,18 +234,17 @@
                     <i class="bi bi-check-circle-fill me-1"></i> Confirmar y enviar (Enter)
                   </button>
                   <button id="btn-cancel-proposal" type="button" class="btn btn-sm btn-outline-secondary fw-bold" style="min-height: 36px; border-radius: 10px;" disabled>
-                    <i class="bi bi-trash3 me-1"></i> Descartar propuesta (X)
+                    <i class="bi bi-trash3 me-1"></i> Descartar (X)
                   </button>
                 </div>
               </div>
             </div>
 
-            <!-- Capas 4 y 5 -->
             <div class="row g-2">
               <div class="col-12 col-md-6">
                 <div class="layer-card">
                   <div class="d-flex justify-content-between align-items-center mb-1">
-                    <span class="layer-label">Capa 4 · Aceptación HTTP REST</span>
+                    <span class="layer-label">Respuesta HTTP</span>
                     <span id="layer-http-latency" class="fw-bold text-muted" style="font-size: 0.72rem;">—</span>
                   </div>
                   <div class="mb-1"><span id="layer-http-status" class="status-pill pill-neutral">Sin envíos</span></div>
@@ -260,12 +254,12 @@
               <div class="col-12 col-md-6">
                 <div class="layer-card">
                   <div class="d-flex justify-content-between align-items-center mb-1">
-                    <span class="layer-label">Capa 5 · Último evento WSS</span>
+                    <span class="layer-label">Evento WSS</span>
                     <span id="layer-wss-time" class="fw-bold text-muted" style="font-size: 0.72rem;">—</span>
                   </div>
                   <div class="mb-1"><span id="layer-wss-event" class="status-pill pill-neutral">Esperando WSS</span></div>
                   <div id="layer-wss-detail" class="text-muted" style="font-size: 0.73rem;">
-                    Difusión de red (no equivale a ejecución física sin hardware).
+                    Evento en red (sin hardware conectado).
                   </div>
                 </div>
               </div>
@@ -274,14 +268,14 @@
         </section>
       </div>
 
-      <!-- COLUMNA DERECHA (5): GUÍA 13 MOVIMIENTOS + SESIÓN/ENDPOINTS + CONSOLA FLUSH -->
+      <!-- COLUMNA DERECHA (5): GUÍA 13 MOVIMIENTOS + SESIÓN + BITÁCORA FLUSH -->
       <div class="col-12 col-lg-5 d-flex flex-column gap-2">
-        <!-- 1. GUÍA VISUAL INTERACTIVA: ¿QUÉ DECIR PARA CADA UNO DE LOS 13 MOVIMIENTOS? -->
+        <!-- 1. GUÍA VISUAL INTERACTIVA -->
         <section class="voice-card" aria-labelledby="title-catalog">
           <div class="voice-card-header">
             <h2 id="title-catalog" class="voice-card-title">
               <i class="bi bi-chat-quote-fill text-primary"></i>
-              ¿Qué decir? · 13 Movimientos Reales RDS
+              ¿Qué decir? · 13 Movimientos
             </h2>
             <span class="status-pill pill-neutral">Toca para probar</span>
           </div>
@@ -289,17 +283,17 @@
             <div id="voice-guide-grid" class="voice-guide-grid" role="list" aria-label="Guía de frases para los 13 movimientos reales"></div>
             <div class="text-muted fw-semibold" style="font-size: 0.7rem;">
               <i class="bi bi-shield-x text-danger"></i>
-              <strong>Rechazadas automáticamente:</strong> negaciones (<em>«No avances»</em>), dobles (<em>«Avanza y gira»</em>), ambiguas (<em>«Haz algo»</em>, <em>«Gira»</em>) y silencio.
+              <strong>Rechazadas:</strong> negaciones (<em>«No avances»</em>), dobles (<em>«Avanza y gira»</em>), ambiguas (<em>«Haz algo»</em>) y silencio.
             </div>
           </div>
         </section>
 
-        <!-- 2. AUTENTICACIÓN REAL + ENDPOINTS COLAPSABLES (CERO ESPACIO DESPERDICIADO) -->
+        <!-- 2. SESIÓN Y CONEXIÓN -->
         <section class="voice-card" aria-labelledby="title-auth">
           <div class="voice-card-header">
             <h2 id="title-auth" class="voice-card-title">
               <i class="bi bi-person-badge-fill text-primary"></i>
-              Sesión Real y Endpoints AWS / IA
+              Sesión y Conexión
             </h2>
             <button id="btn-logout" type="button" class="btn btn-sm btn-outline-danger rounded-pill fw-bold py-0 px-2" disabled>
               Salir
@@ -324,18 +318,17 @@
               </div>
             </form>
 
-            <!-- Endpoints colapsables con enlaces directos a Swagger -->
             <details class="endpoints-details border rounded-3 px-2 py-1 bg-light">
               <summary class="d-flex flex-wrap justify-content-between align-items-center gap-1 fw-bold" style="font-size: 0.76rem; color: #581c87;">
-                <span><i class="bi bi-sliders me-1"></i> Configurar Endpoints HTTPS / WSS / IA</span>
+                <span><i class="bi bi-sliders me-1"></i> Configurar Endpoints</span>
                 <span class="d-flex gap-2">
-                  <a id="link-swagger-api" href="https://52.4.170.82:8000/docs" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Swagger 21</a>
+                  <a id="link-swagger-api" href="https://52.4.170.82:8000/docs" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Swagger API</a>
                   <a id="link-swagger-ai" href="https://52.4.170.82:8001/docs" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Swagger IA</a>
                 </span>
               </summary>
               <form id="runtime-config-form" class="row g-1 mt-2">
                 <div class="col-6">
-                  <label for="input-api-url" class="form-label mb-0 fw-bold" style="font-size: 0.7rem;">API 21 (HTTPS)</label>
+                  <label for="input-api-url" class="form-label mb-0 fw-bold" style="font-size: 0.7rem;">API Principal</label>
                   <input id="input-api-url" type="url" class="form-control form-control-sm" required />
                 </div>
                 <div class="col-6">
@@ -343,7 +336,7 @@
                   <input id="input-ws-url" type="text" class="form-control form-control-sm" required />
                 </div>
                 <div class="col-9">
-                  <label for="input-ai-url" class="form-label mb-0 fw-bold" style="font-size: 0.7rem;">Servicio Auxiliar IA (/voice/interpret)</label>
+                  <label for="input-ai-url" class="form-label mb-0 fw-bold" style="font-size: 0.7rem;">Servicio de Voz IA</label>
                   <input id="input-ai-url" type="url" class="form-control form-control-sm" required />
                 </div>
                 <div class="col-3">
@@ -351,23 +344,23 @@
                   <input id="input-vehicle-id" type="number" min="1" step="1" class="form-control form-control-sm" required />
                 </div>
                 <div class="col-12 mt-1">
-                  <button type="submit" class="btn btn-sm btn-outline-primary w-100 fw-bold">Guardar endpoints y reconectar</button>
+                  <button type="submit" class="btn btn-sm btn-outline-primary w-100 fw-bold">Guardar y reconectar</button>
                 </div>
               </form>
               <div class="input-group input-group-sm mt-2">
-                <input id="input-manual-token" type="password" class="form-control" placeholder="Token Bearer auxiliar opcional (solo RAM)" aria-label="Token Bearer manual" />
+                <input id="input-manual-token" type="password" class="form-control" placeholder="Token Bearer auxiliar (opcional)" aria-label="Token Bearer manual" />
                 <button id="btn-apply-manual-token" type="button" class="btn btn-outline-secondary fw-bold">Aplicar</button>
               </div>
             </details>
           </div>
         </section>
 
-        <!-- 3. CONSOLA ACOTADA (FLEX-GROW PARA ALINEARSE AL RAS CON COLUMNA IZQUIERDA) -->
+        <!-- 3. BITÁCORA ACOTADA -->
         <section class="voice-card console-card" aria-labelledby="title-console">
           <div class="voice-card-header">
             <h2 id="title-console" class="voice-card-title">
               <i class="bi bi-terminal-fill text-primary"></i>
-              Consola de Trazabilidad (Hora y Latencia)
+              Bitácora de Eventos
             </h2>
             <button id="btn-clear-console" type="button" class="btn btn-sm btn-outline-secondary rounded-pill fw-bold py-0 px-2">
               Limpiar
@@ -381,13 +374,10 @@
     </div>
   </main>
 
-  <footer class="voice-footer py-1 px-3 text-center">
-    <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
-      <span><strong>Desarrollado por Brenda Joselyn Hernandez Perez - 2026</strong></span>
-      <span>Práctica 5.3 · IA Multimodal para IoT (Validación hasta WSS · Hardware desconectado)</span>
-    </div>
+  <footer class="voice-footer py-2 px-3 text-center">
+    <strong>Desarrollado por Brenda Joselyn Hernandez Perez - 2026</strong>
   </footer>
 
-  <script type="module" src="./js/main.js?v=5.3.4"></script>
+  <script type="module" src="./js/main.js?v=5.3.5"></script>
 </body>
 </html>
