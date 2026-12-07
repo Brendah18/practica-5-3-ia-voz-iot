@@ -393,17 +393,10 @@ summary:focus-visible {
   padding: 0.2rem 0.56rem;
 }
 
-/* Consola flexible que rellena hasta alinear con la columna izquierda */
+/* Bitácora arriba (altura limpia sin desperdiciar espacio) */
 .console-card {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-}
-
-.console-card .voice-card-body {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
 }
 
 .voice-console {
@@ -413,11 +406,14 @@ summary:focus-visible {
   padding: 0.65rem 0.75rem;
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
   font-size: 0.75rem;
-  min-height: 170px;
-  max-height: 290px;
-  flex: 1 1 auto;
+  height: 205px;
   overflow-y: auto;
   border: 1.5px solid rgba(168, 85, 247, 0.35);
+}
+
+.catalog-card .voice-guide-grid {
+  flex: 1 1 auto;
+  align-content: space-between;
 }
 
 .console-line {
